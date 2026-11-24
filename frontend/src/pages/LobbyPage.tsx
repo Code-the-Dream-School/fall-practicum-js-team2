@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   CheckIcon,
+  CircleNotchIcon,
   ClipboardIcon,
   CrownIcon,
   PlusIcon,
@@ -51,10 +52,19 @@ export function LobbyPage() {
   const [searchParams] = useSearchParams();
   const isJoiner = searchParams.get("role") === "guest";
   const [players, setPlayers] = useState(LOBBY.players);
+  const [loading, setLoading] = useState(true);
   const [copiedTick, setCopiedTick] = useState(0);
   const [dialog, setDialog] = useState<LobbyDialog | null>(null);
   const copied = copiedTick > 0;
   const you = players.find((player) => player.you);
+  const previewLoading = searchParams.get("state") === "loading";
+
+  useEffect(() => {
+    if (previewLoading) return;
+    // Placeholder for GET /api/games/:id.
+    const timer = window.setTimeout(() => setLoading(false), 900);
+    return () => window.clearTimeout(timer);
+  }, [id, previewLoading]);
 
   useEffect(() => {
     if (!copied) return;
@@ -117,6 +127,37 @@ export function LobbyPage() {
     );
     // Placeholder until a ready endpoint exists.
     console.info("[lobby placeholder] set ready", id);
+  }
+
+  if (loading || previewLoading) {
+    return (
+      <div className="lobby-page">
+        <BackLink pathDestination="/challenges" pathName="Challenges" />
+        <div className="lobby-skeleton" aria-hidden="true">
+          <span className="sk-title" />
+          <span className="sk-line sk-line-wide" />
+          <span className="sk-line" />
+          <span className="sk-code" />
+          <div className="sk-players">
+            {Array.from({ length: 5 }, (_, index) => (
+              <div key={index}>
+                <i />
+                <span />
+                <span />
+              </div>
+            ))}
+          </div>
+          <span className="sk-card" />
+          <span className="sk-card sk-card-short" />
+          <span className="sk-details" />
+        </div>
+        <p className="lobby-loading-label" role="status">
+          <CircleNotchIcon size={18} weight="bold" aria-hidden="true" />
+          Loading lobby...
+        </p>
+        <BottomNav />
+      </div>
+    );
   }
 
   return (
