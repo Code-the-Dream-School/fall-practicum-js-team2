@@ -9,6 +9,7 @@ import { LoginPage } from "./pages/Login";
 import { PlanRoute } from "./pages/PlanRoute";
 import { LeaderboardPage } from "./pages/LeaderboardPage";
 import { CreateChallengePage } from "./pages/CreateChallengePage";
+import { LobbyPage } from "./pages/LobbyPage";
 
 
 function App() {
@@ -23,6 +24,7 @@ function App() {
         <Route path="/profile" element={""} />
         <Route path="/challenges/new" element={<CreateChallengePage />} />
         <Route path="/challenges/join" element={""} />
+        <Route path="/challenges/:id/lobby" element={<LobbyPage />} />
         <Route path="/challenges/:id/vote" element={<VotingPage />} />
         <Route path="/challenges/:id/leaderboard" element={<LeaderboardPage />} />
 
