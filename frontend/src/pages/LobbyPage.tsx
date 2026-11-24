@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useEffect, useId, useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   CheckIcon,
   ClipboardIcon,
   CrownIcon,
   PlusIcon,
+  ProhibitIcon,
+  SignOutIcon,
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
 import "./Lobby.css";
@@ -35,12 +37,22 @@ const LOBBY = {
   ] satisfies LobbyPlayer[],
 };
 
+type LobbyDialog = "leave" | "cancel";
+
+function joinNames(names: string[]) {
+  if (names.length <= 1) return names[0] ?? "everyone";
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
 export function LobbyPage() {
   const { id = "1" } = useParams();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const isJoiner = searchParams.get("role") === "guest";
   const [players, setPlayers] = useState(LOBBY.players);
   const [copiedTick, setCopiedTick] = useState(0);
+  const [dialog, setDialog] = useState<LobbyDialog | null>(null);
   const copied = copiedTick > 0;
   const you = players.find((player) => player.you);
 
@@ -49,6 +61,15 @@ export function LobbyPage() {
     const timer = window.setTimeout(() => setCopiedTick(0), 2600);
     return () => window.clearTimeout(timer);
   }, [copied, copiedTick]);
+
+  useEffect(() => {
+    if (!dialog) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDialog(null);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [dialog]);
 
   async function handleCopyCode() {
     try {
@@ -74,14 +95,18 @@ export function LobbyPage() {
     console.info("[lobby placeholder] start challenge", id);
   }
 
-  function handleCancel() {
+  function confirmCancel() {
     // Placeholder for cancelling the lobby.
     console.info("[lobby placeholder] cancel challenge", id);
+    setDialog(null);
+    navigate("/challenges");
   }
 
-  function handleLeave() {
+  function confirmLeave() {
     // Placeholder for leaving the lobby.
     console.info("[lobby placeholder] leave challenge", id);
+    setDialog(null);
+    navigate("/challenges");
   }
 
   function handleReady() {
@@ -229,7 +254,7 @@ export function LobbyPage() {
               </span>
               Waiting for {LOBBY.hostName} to start
             </p>
-            <button type="button" className="lobby-cancel" onClick={handleLeave}>
+            <button type="button" className="lobby-cancel" onClick={() => setDialog("leave")}>
               Leave challenge
             </button>
           </>
@@ -239,7 +264,7 @@ export function LobbyPage() {
             <Button variant="primary" onClick={handleStart}>
               Start challenge
             </Button>
-            <button type="button" className="lobby-cancel" onClick={handleCancel}>
+            <button type="button" className="lobby-cancel" onClick={() => setDialog("cancel")}>
               Cancel challenge
             </button>
           </>
@@ -254,6 +279,62 @@ export function LobbyPage() {
       ) : null}
 
       <BottomNav />
+
+      {dialog ? (
+        <LobbyConfirmDialog
+          kind={dialog}
+          onClose={() => setDialog(null)}
+          onConfirm={dialog === "cancel" ? confirmCancel : confirmLeave}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+type LobbyConfirmDialogProps = {
+  kind: LobbyDialog;
+  onClose: () => void;
+  onConfirm: () => void;
+};
+
+function LobbyConfirmDialog({ kind, onClose, onConfirm }: LobbyConfirmDialogProps) {
+  const titleId = useId();
+  const isCancel = kind === "cancel";
+  const others = joinNames(
+    LOBBY.players.filter((player) => !player.host).map((player) => player.name),
+  );
+
+  return (
+    <div className="lobby-dialog-backdrop" onClick={onClose}>
+      <div
+        className="lobby-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="lobby-dialog-toolbar">
+          <span className="lobby-dialog-icon" aria-hidden="true">
+            {isCancel ? <ProhibitIcon size={18} weight="bold" /> : <SignOutIcon size={18} weight="bold" />}
+          </span>
+          {isCancel ? <span className="lobby-host-badge">HOST ONLY</span> : null}
+        </div>
+        <h2 id={titleId}>
+          {isCancel ? "Cancel this challenge?" : "Leave this challenge?"}
+        </h2>
+        <p>
+          {isCancel
+            ? `${LOBBY.name} will end for everyone. ${others} will be removed and notified. This can't be undone.`
+            : `You'll be removed from ${LOBBY.name} and your seat opens up. You can rejoin with code ${LOBBY.code} while the lobby is open.`}
+        </p>
+        <button type="button" className="lobby-danger-button" onClick={onConfirm}>
+          {isCancel ? "Cancel challenge" : "Leave challenge"}
+        </button>
+        <button type="button" className="lobby-keep-button" onClick={onClose}>
+          {isCancel ? "Keep challenge" : "Stay in lobby"}
+        </button>
+      </div>
     </div>
   );
 }
