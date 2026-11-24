@@ -16,7 +16,8 @@
 
 .lobby-code,
 .lobby-share,
-.lobby-cancel {
+.lobby-cancel,
+.ready-switch {
   font: inherit;
   cursor: pointer;
 }
@@ -111,6 +112,12 @@
   color: #eef3f8;
 }
 
+.lobby-avatar-you {
+  box-shadow:
+    0 0 0 2px var(--color-background),
+    0 0 0 4px #e2b340;
+}
+
 .lobby-avatar-open {
   border: 1.5px dashed #7f93a6;
   background: transparent;
@@ -135,6 +142,85 @@
 
 .lobby-player-status.is-ready {
   color: #73d6a1;
+}
+
+.lobby-ready {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid #2f6b52;
+  border-radius: 16px;
+  background: #10283f;
+}
+
+.lobby-ready h2,
+.lobby-ready p,
+.lobby-waiting {
+  margin: 0;
+}
+
+.lobby-ready h2 {
+  font-size: 1.05rem;
+}
+
+.lobby-ready p {
+  margin-top: 0.15rem;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.ready-switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 3.15rem;
+  height: 1.85rem;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: #314b66;
+}
+
+.ready-switch[aria-checked="true"] {
+  background: #3cbe78;
+}
+
+.ready-switch span {
+  position: absolute;
+  top: 0.18rem;
+  left: 0.18rem;
+  width: 1.48rem;
+  height: 1.48rem;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 160ms ease;
+}
+
+.ready-switch[aria-checked="true"] span {
+  transform: translateX(1.28rem);
+}
+
+.lobby-waiting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  color: #c4b48a;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.lobby-waiting-dots {
+  display: flex;
+  gap: 0.22rem;
+}
+
+.lobby-waiting-dots span {
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 50%;
+  background: #e2b340;
 }
 
 .lobby-share {
