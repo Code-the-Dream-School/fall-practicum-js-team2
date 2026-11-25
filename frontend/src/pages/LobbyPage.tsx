@@ -19,6 +19,7 @@ import { Button } from "../components/common/Button";
 import { PageHeader } from "../components/common/PageHeader";
 import { useLobbyPolling } from "../hooks/useLobbyPolling";
 import type { LobbyDetails, LobbyDialog } from "../types/lobby";
+import { buildLobbyInviteMessage, copyText } from "../utils/lobbyInvite";
 import { joinNames } from "../utils/lobbyMap";
 
 export function LobbyPage() {
@@ -35,6 +36,7 @@ export function LobbyPage() {
     retryCount,
   });
   const [copiedTick, setCopiedTick] = useState(0);
+  const [toastMessage, setToastMessage] = useState("Code copied");
   const [dialog, setDialog] = useState<LobbyDialog | null>(null);
   const copied = copiedTick > 0;
   const players = lobby?.players ?? [];
@@ -55,23 +57,45 @@ export function LobbyPage() {
     return () => document.removeEventListener("keydown", onKey);
   }, [dialog]);
 
-  async function handleCopyCode() {
-    try {
-      await navigator.clipboard.writeText(lobby?.code ?? "");
-    } catch {
-      const input = document.createElement("textarea");
-      input.value = lobby?.code ?? "";
-      document.body.appendChild(input);
-      input.select();
-      document.execCommand("copy");
-      input.remove();
-    }
+  function showToast(message: string) {
+    setToastMessage(message);
     setCopiedTick((tick) => tick + 1);
   }
 
-  function handleShare() {
-    // Placeholder until invite sharing is wired to the API.
-    console.info("[lobby placeholder] share invite", id);
+  async function handleCopyCode() {
+    const joinCode = lobby?.code;
+    if (!joinCode) return;
+    try {
+      await copyText(joinCode);
+      showToast("Code copied");
+    } catch {
+      showToast("Couldn't copy code");
+    }
+  }
+
+  async function handleShare() {
+    const joinCode = lobby?.code;
+    if (!joinCode || !lobby) return;
+    const invite = buildLobbyInviteMessage(lobby.name, joinCode);
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: lobby.name,
+          text: invite,
+        });
+        return;
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        return;
+      }
+    }
+    try {
+      await copyText(invite);
+      showToast("Invite copied");
+    } catch {
+      showToast("Couldn't copy invite");
+    }
   }
 
   function handleStart() {
@@ -333,7 +357,7 @@ export function LobbyPage() {
       {copied ? (
         <p className="lobby-toast" role="status">
           <CheckIcon size={16} weight="bold" aria-hidden="true" />
-          Code copied
+          {toastMessage}
         </p>
       ) : null}
 
