@@ -17,65 +17,28 @@ import { BackLink } from "../components/common/BackLink";
 import { BottomNav } from "../components/common/BottomNav";
 import { Button } from "../components/common/Button";
 import { PageHeader } from "../components/common/PageHeader";
-
-type LobbyPlayer = {
-  name: string;
-  ready: boolean;
-  host?: boolean;
-  you?: boolean;
-};
-
-const LOBBY = {
-  name: "Weekend sketch walk",
-  code: "VG4821",
-  prompt: "heart",
-  playerLimit: 5,
-  durationHours: 72,
-  hostName: "Tanis",
-  players: [
-    { name: "Tanis", ready: true, host: true },
-    { name: "Tonny", ready: true },
-    { name: "Arturo", ready: false },
-    { name: "Edward", ready: true, you: true },
-  ] satisfies LobbyPlayer[],
-};
-
-type LobbyDialog = "leave" | "cancel";
-
-function joinNames(names: string[]) {
-  if (names.length <= 1) return names[0] ?? "everyone";
-  if (names.length === 2) return `${names[0]} and ${names[1]}`;
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-}
+import { useLobbyPolling } from "../hooks/useLobbyPolling";
+import type { LobbyDetails, LobbyDialog } from "../types/lobby";
+import { joinNames } from "../utils/lobbyMap";
 
 export function LobbyPage() {
   const { id = "1" } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const isJoiner = searchParams.get("role") === "guest";
-  const [players, setPlayers] = useState(LOBBY.players);
-  const [phase, setPhase] = useState<"loading" | "error" | "ready">("loading");
+  const preview = searchParams.get("state");
   const [retryCount, setRetryCount] = useState(0);
+  const { lobby, phase, setLobby } = useLobbyPolling({
+    gameId: id,
+    isJoiner,
+    preview,
+    retryCount,
+  });
   const [copiedTick, setCopiedTick] = useState(0);
   const [dialog, setDialog] = useState<LobbyDialog | null>(null);
   const copied = copiedTick > 0;
+  const players = lobby?.players ?? [];
   const you = players.find((player) => player.you);
-  const preview = searchParams.get("state");
-
-  useEffect(() => {
-    if (preview === "loading" && retryCount === 0) {
-      setPhase("loading");
-      return;
-    }
-    if (preview === "error" && retryCount === 0) {
-      setPhase("error");
-      return;
-    }
-    // Placeholder for GET /api/games/:id.
-    setPhase("loading");
-    const timer = window.setTimeout(() => setPhase("ready"), 900);
-    return () => window.clearTimeout(timer);
-  }, [id, preview, retryCount]);
 
   useEffect(() => {
     if (!copied) return;
@@ -94,10 +57,10 @@ export function LobbyPage() {
 
   async function handleCopyCode() {
     try {
-      await navigator.clipboard.writeText(LOBBY.code);
+      await navigator.clipboard.writeText(lobby?.code ?? "");
     } catch {
       const input = document.createElement("textarea");
-      input.value = LOBBY.code;
+      input.value = lobby?.code ?? "";
       document.body.appendChild(input);
       input.select();
       document.execCommand("copy");
@@ -131,12 +94,17 @@ export function LobbyPage() {
   }
 
   function handleReady() {
-    setPlayers((current) =>
-      current.map((player) =>
-        player.you ? { ...player, ready: !player.ready } : player,
-      ),
+    setLobby((current) =>
+      current
+        ? {
+            ...current,
+            players: current.players.map((player) =>
+              player.you ? { ...player, ready: !player.ready } : player,
+            ),
+          }
+        : current,
     );
-    // Placeholder until a ready endpoint exists.
+    // Placeholder until PATCH /api/games/:id/ready exists.
     console.info("[lobby placeholder] set ready", id);
   }
 
@@ -167,7 +135,7 @@ export function LobbyPage() {
     );
   }
 
-  if (phase === "loading") {
+  if (phase === "loading" || !lobby) {
     return (
       <div className="lobby-page">
         <BackLink pathDestination="/challenges" pathName="Challenges" />
@@ -202,21 +170,22 @@ export function LobbyPage() {
     <div className="lobby-page">
       <BackLink pathDestination="/challenges" pathName="Challenges" />
       <PageHeader
-        title={LOBBY.name}
+        title={lobby.name}
         subtitle={
           isJoiner
-            ? `Hosted by ${LOBBY.hostName} · Plan, walk, and share your route art.`
+            ? `Hosted by ${lobby.hostName} · Plan, walk, and share your route art.`
             : "Plan, walk, and share your route art."
         }
       />
 
+      {lobby.code ? (
       <button
         type="button"
         className="lobby-code"
-        aria-label={`Copy join code ${LOBBY.code}`}
+        aria-label={`Copy join code ${lobby.code}`}
         onClick={handleCopyCode}
       >
-        <span>Code: {LOBBY.code}</span>
+        <span>Code: {lobby.code}</span>
         {copied ? (
           <span className="lobby-copied">
             <CheckIcon size={16} weight="bold" aria-hidden="true" />
@@ -231,16 +200,17 @@ export function LobbyPage() {
           />
         )}
       </button>
+      ) : null}
 
       <section aria-label="Players">
         <p className="lobby-section-label">
-          Players ({players.length}/{LOBBY.playerLimit})
+          Players ({players.length}/{lobby.playerLimit})
         </p>
         <div className="lobby-players">
           {players.map((player) => {
             const showAsYou = isJoiner && player.you;
             return (
-            <div key={player.name} className="lobby-player">
+            <div key={player.userId} className="lobby-player">
               <div className="lobby-avatar-wrap">
                 {player.host ? (
                   <CrownIcon
@@ -276,6 +246,7 @@ export function LobbyPage() {
             </div>
             );
           })}
+          {players.length < lobby.playerLimit ? (
           <div className="lobby-player">
             <div className="lobby-avatar-wrap">
               <span className="lobby-avatar lobby-avatar-open" aria-hidden="true">
@@ -285,6 +256,7 @@ export function LobbyPage() {
             <span className="lobby-player-name">Open</span>
             <span className="lobby-player-status">—</span>
           </div>
+          ) : null}
         </div>
       </section>
 
@@ -292,7 +264,7 @@ export function LobbyPage() {
         <div className="lobby-ready">
           <div>
             <h2>I'm ready</h2>
-            <p>Let {LOBBY.hostName} know you're set to start.</p>
+            <p>Let {lobby.hostName} know you're set to start.</p>
           </div>
           <button
             type="button"
@@ -307,19 +279,24 @@ export function LobbyPage() {
         </div>
       ) : null}
 
+      {lobby.code ? (
       <button type="button" className="lobby-share" onClick={handleShare}>
         <UploadSimpleIcon size={18} weight="bold" aria-hidden="true" />
         Share invite
       </button>
+      ) : null}
 
       <section className="lobby-details" aria-labelledby="challenge-details-title">
         <p className="lobby-details-label">Challenge details</p>
-        <h2 id="challenge-details-title">Draw a {LOBBY.prompt}</h2>
-        <p>Create a route that looks like a {LOBBY.prompt}.</p>
-        <p className="lobby-details-strong">{LOBBY.playerLimit} players</p>
+        <h2 id="challenge-details-title">Draw a {lobby.prompt}</h2>
+        <p>Create a route that looks like a {lobby.prompt}.</p>
+        <p className="lobby-details-strong">{lobby.playerLimit} players</p>
         <p>Complete at your own pace.</p>
         <p className="lobby-details-strong">Challenge duration</p>
-        <p>{LOBBY.durationHours} hours · Begins when the host starts</p>
+        <p>
+          {lobby.durationHours ? `${lobby.durationHours} hours · ` : ""}
+          Begins when the host starts
+        </p>
       </section>
 
       <div className="lobby-actions">
@@ -331,7 +308,7 @@ export function LobbyPage() {
                 <span />
                 <span />
               </span>
-              Waiting for {LOBBY.hostName} to start
+              Waiting for {lobby.hostName} to start
             </p>
             <button type="button" className="lobby-cancel" onClick={() => setDialog("leave")}>
               Leave challenge
@@ -362,6 +339,7 @@ export function LobbyPage() {
       {dialog ? (
         <LobbyConfirmDialog
           kind={dialog}
+          lobby={lobby}
           onClose={() => setDialog(null)}
           onConfirm={dialog === "cancel" ? confirmCancel : confirmLeave}
         />
@@ -372,15 +350,21 @@ export function LobbyPage() {
 
 type LobbyConfirmDialogProps = {
   kind: LobbyDialog;
+  lobby: LobbyDetails;
   onClose: () => void;
   onConfirm: () => void;
 };
 
-function LobbyConfirmDialog({ kind, onClose, onConfirm }: LobbyConfirmDialogProps) {
+function LobbyConfirmDialog({
+  kind,
+  lobby,
+  onClose,
+  onConfirm,
+}: LobbyConfirmDialogProps) {
   const titleId = useId();
   const isCancel = kind === "cancel";
   const others = joinNames(
-    LOBBY.players.filter((player) => !player.host).map((player) => player.name),
+    lobby.players.filter((player) => !player.host).map((player) => player.name),
   );
 
   return (
@@ -404,8 +388,8 @@ function LobbyConfirmDialog({ kind, onClose, onConfirm }: LobbyConfirmDialogProp
         </h2>
         <p>
           {isCancel
-            ? `${LOBBY.name} will end for everyone. ${others} will be removed and notified. This can't be undone.`
-            : `You'll be removed from ${LOBBY.name} and your seat opens up. You can rejoin with code ${LOBBY.code} while the lobby is open.`}
+            ? `${lobby.name} will end for everyone. ${others} will be removed and notified. This can't be undone.`
+            : `You'll be removed from ${lobby.name} and your seat opens up. You can rejoin with code ${lobby.code ?? "the invite"} while the lobby is open.`}
         </p>
         <button type="button" className="lobby-danger-button" onClick={onConfirm}>
           {isCancel ? "Cancel challenge" : "Leave challenge"}

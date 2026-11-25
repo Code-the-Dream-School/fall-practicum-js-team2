@@ -1,0 +1,67 @@
+import { useEffect, useState } from "react";
+import { fetchLobby } from "../api/games/lobby";
+import { LOBBY_POLL_MS } from "../api/games/lobbyPolling";
+import type { LobbyDetails } from "../types/lobby";
+import { toLobby } from "../utils/lobbyMap";
+
+export type LobbyPhase = "loading" | "error" | "ready";
+
+type UseLobbyPollingOptions = {
+  gameId: string;
+  isJoiner: boolean;
+  preview: string | null;
+  retryCount: number;
+};
+
+export function useLobbyPolling({
+  gameId,
+  isJoiner,
+  preview,
+  retryCount,
+}: UseLobbyPollingOptions) {
+  const [lobby, setLobby] = useState<LobbyDetails | null>(null);
+  const [phase, setPhase] = useState<LobbyPhase>("loading");
+
+  useEffect(() => {
+    if (preview === "loading" && retryCount === 0) {
+      setPhase("loading");
+      return;
+    }
+    if (preview === "error" && retryCount === 0) {
+      setPhase("error");
+      return;
+    }
+
+    let ignore = false;
+
+    async function load(isFirst: boolean) {
+      if (isFirst) setPhase("loading");
+      try {
+        const game = await fetchLobby(gameId);
+        if (ignore) return;
+        setLobby((current) => toLobby(game, current?.players ?? [], isJoiner));
+        setPhase("ready");
+      } catch {
+        if (ignore) return;
+        if (isFirst) setPhase("error");
+      }
+    }
+
+    load(true);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") load(false);
+    }, LOBBY_POLL_MS);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") load(false);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+
+    return () => {
+      ignore = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [gameId, preview, retryCount, isJoiner]);
+
+  return { lobby, phase, setLobby };
+}
