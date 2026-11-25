@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
+  ArrowClockwiseIcon,
   CheckIcon,
   CircleNotchIcon,
   ClipboardIcon,
@@ -9,6 +10,7 @@ import {
   ProhibitIcon,
   SignOutIcon,
   UploadSimpleIcon,
+  WifiSlashIcon,
 } from "@phosphor-icons/react";
 import "./Lobby.css";
 import { BackLink } from "../components/common/BackLink";
@@ -52,19 +54,28 @@ export function LobbyPage() {
   const [searchParams] = useSearchParams();
   const isJoiner = searchParams.get("role") === "guest";
   const [players, setPlayers] = useState(LOBBY.players);
-  const [loading, setLoading] = useState(true);
+  const [phase, setPhase] = useState<"loading" | "error" | "ready">("loading");
+  const [retryCount, setRetryCount] = useState(0);
   const [copiedTick, setCopiedTick] = useState(0);
   const [dialog, setDialog] = useState<LobbyDialog | null>(null);
   const copied = copiedTick > 0;
   const you = players.find((player) => player.you);
-  const previewLoading = searchParams.get("state") === "loading";
+  const preview = searchParams.get("state");
 
   useEffect(() => {
-    if (previewLoading) return;
+    if (preview === "loading" && retryCount === 0) {
+      setPhase("loading");
+      return;
+    }
+    if (preview === "error" && retryCount === 0) {
+      setPhase("error");
+      return;
+    }
     // Placeholder for GET /api/games/:id.
-    const timer = window.setTimeout(() => setLoading(false), 900);
+    setPhase("loading");
+    const timer = window.setTimeout(() => setPhase("ready"), 900);
     return () => window.clearTimeout(timer);
-  }, [id, previewLoading]);
+  }, [id, preview, retryCount]);
 
   useEffect(() => {
     if (!copied) return;
@@ -129,7 +140,34 @@ export function LobbyPage() {
     console.info("[lobby placeholder] set ready", id);
   }
 
-  if (loading || previewLoading) {
+  if (phase === "error") {
+    return (
+      <div className="lobby-page">
+        <BackLink pathDestination="/challenges" pathName="Challenges" />
+        <div className="lobby-error" role="alert">
+          <div className="lobby-error-icon">
+            <WifiSlashIcon size={28} weight="bold" />
+          </div>
+          <h2>Couldn't load this challenge</h2>
+          <p>Check your connection and try again. Your spot in the lobby is saved.</p>
+          <Button variant="primary" onClick={() => setRetryCount((count) => count + 1)}>
+            <ArrowClockwiseIcon size={18} weight="bold" aria-hidden="true" />
+            Retry
+          </Button>
+          <button
+            type="button"
+            className="lobby-error-back"
+            onClick={() => navigate("/challenges")}
+          >
+            Back to challenges
+          </button>
+        </div>
+        <BottomNav />
+      </div>
+    );
+  }
+
+  if (phase === "loading") {
     return (
       <div className="lobby-page">
         <BackLink pathDestination="/challenges" pathName="Challenges" />

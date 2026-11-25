@@ -437,6 +437,65 @@
   }
 }
 
+.lobby-error {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 2rem 1.5rem 3rem;
+  text-align: center;
+}
+
+.lobby-error-icon {
+  display: grid;
+  width: 4.75rem;
+  height: 4.75rem;
+  margin-bottom: 0.65rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #1a3d66;
+  color: #e98980;
+}
+
+.lobby-error h2,
+.lobby-error p {
+  margin: 0;
+}
+
+.lobby-error h2 {
+  font-size: 1.45rem;
+  line-height: 1.25;
+}
+
+.lobby-error p {
+  max-width: 18rem;
+  color: var(--color-text-muted);
+  font-size: 0.98rem;
+}
+
+.lobby-error .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: min(100%, 16rem);
+  min-height: 3.15rem;
+  margin-top: 0.85rem;
+  font-weight: 700;
+}
+
+.lobby-error-back {
+  margin-top: 0.35rem;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .lobby-dialog-backdrop {
   position: fixed;
   z-index: 40;
