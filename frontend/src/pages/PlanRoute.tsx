@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { BackLink } from '../components/common/BackLink'
 import { Button } from '../components/common/Button'
 import { PageHeader } from '../components/common/PageHeader'
@@ -9,6 +9,10 @@ import { routeLengthKm } from '../utils/geoUtils'
 import './PlanRoute.css'
 
 const MILES_PER_KM = 0.621371
+
+type PlanLocationState = {
+  prompt?: string
+}
 
 function formatMiles(kilometers: number) {
   return `${(kilometers * MILES_PER_KM).toFixed(1)} mi`
@@ -20,7 +24,13 @@ function formatMinutes(kilometers: number) {
 }
 
 export function PlanRoute() {
+  const { id } = useParams()
+  const [searchParams] = useSearchParams()
+  const location = useLocation()
   const navigate = useNavigate()
+  const state = (location.state as PlanLocationState | null) ?? {}
+  const gameId = id ?? searchParams.get('gameId') ?? '1'
+  const prompt = (state.prompt ?? 'HEART').toUpperCase()
   const [strokes, setStrokes] = useState<LatLng[][]>([])
   const hasLine = strokes.some((stroke) => stroke.length >= 2)
   const routeKm = hasLine ? routeLengthKm(strokes) : null
@@ -33,12 +43,18 @@ export function PlanRoute() {
     setStrokes([])
   }
 
+  const startWalk = () => {
+    navigate(`/challenges/${gameId}/in-game`, {
+      state: { strokes, prompt },
+    })
+  }
+
   return (
     <div className="plan-stage">
       <section className="plan-phone" aria-label="Plan your route">
         <div className="plan-header">
-          <BackLink pathDestination="/challenges" pathName="Join a Challenge" />
-          <PageHeader title="Your word: HEART" subtitle="Sketch your route before you head out." />
+          <BackLink pathDestination={`/challenges/${gameId}/lobby`} pathName="Lobby" />
+          <PageHeader title={`Your word: ${prompt}`} subtitle="Sketch your route before you head out." />
         </div>
 
         <ChallengeMap strokes={strokes} onStrokesChange={setStrokes} />
@@ -60,7 +76,7 @@ export function PlanRoute() {
           <strong>{routeKm == null ? '—' : formatMiles(routeKm)}</strong>
         </article>
 
-        <Button className="plan-start" onClick={() => navigate('/challenge-map')}>
+        <Button className="plan-start" onClick={startWalk}>
           Start walk
         </Button>
       </section>

@@ -77,6 +77,9 @@ export function LobbyPage() {
   function handleStart() {
     // Placeholder for POST /api/games/:id/start.
     console.info("[lobby placeholder] start challenge", id);
+    navigate(`/challenges/${id}/plan-route`, {
+      state: { prompt: lobby?.prompt },
+    });
   }
 
   function confirmCancel() {

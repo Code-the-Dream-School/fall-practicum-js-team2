@@ -69,7 +69,7 @@ export const ChallengesPage: React.FC = () => {
 
 return (
     <div className="challenges-page">
-        <BackLink pathDestination='/challenges/join' pathName='Join a Challenge'/>
+        <BackLink pathDestination='/home' pathName='Home'/>
         <PageHeader title="Active Challenges" subtitle="Pick a lobby and start drawing your route."/>
 
         {/* {challenge cards feed} */}
