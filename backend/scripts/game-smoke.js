@@ -27,6 +27,8 @@ const playerTwo = {
 let passed = 0;
 let failed = 0;
 let createdGameId = null;
+let createdPrivateGameId = null;
+let createdPrivateGameJoinCode = null;
 
 function check(label, ok, extra = '') {
   if (ok) {
@@ -127,6 +129,7 @@ async function main() {
       body: privateGamePayload,
     });
     createdPrivateGameId = createPrivateRes.data.data.id;
+    createdPrivateGameJoinCode = createPrivateRes.data.data.joinCode;
     check(
       'POST /api/games creates a private game (201 + id)',
       createPrivateRes.status === 201 && Boolean(createdPrivateGameId),
@@ -195,6 +198,41 @@ async function main() {
     // Get public game status
     const statusRes = await call(`/api/games/${createdGameId}`);
     check('GET /api/games/:id returns game status', statusRes.status === 200, `got ${statusRes.status}`);
+    check(
+      'GET /api/games/:id includes lobby participant names',
+      statusRes.status === 200
+        && Array.isArray(statusRes.data.data.participants)
+        && statusRes.data.data.participants.every((p) => typeof p.name === 'string'),
+      `got ${statusRes.status}`,
+    );
+
+    if (createdPrivateGameId) {
+      const privateBlocked = await call(`/api/games/${createdPrivateGameId}`);
+      check(
+        'GET /api/games/:id blocks private lobby without join code',
+        privateBlocked.status === 403,
+        `got ${privateBlocked.status}`,
+      );
+
+      const privateCode = createPrivateRes.data.data.joinCode;
+      const privateAllowed = await call(
+        `/api/games/${createdPrivateGameId}?joinCode=${privateCode}`,
+      );
+      check(
+        'GET /api/games/:id allows private lobby with join code',
+        privateAllowed.status === 200,
+        `got ${privateAllowed.status}`,
+      );
+
+      const privateMember = await call(`/api/games/${createdPrivateGameId}`, {
+        token: p2Token,
+      });
+      check(
+        'GET /api/games/:id allows private lobby for participants',
+        privateMember.status === 200,
+        `got ${privateMember.status}`,
+      );
+    }
 
     // Get drawings of joined game
     const drawingRes = await call(`/api/games/${createdGameId}/drawings`, { token: hostToken });
@@ -203,6 +241,21 @@ async function main() {
     // Get votes of joined game
     const voteRes = await call(`/api/games/${createdGameId}/votes`, { token: hostToken });
     check('GET /api/games/:id/votes', voteRes.status === 200, `got ${voteRes.status}`);
+
+    if (createdPrivateGameJoinCode) {
+      const joinCodeRes = await call(`/api/games/code/${createdPrivateGameJoinCode}`, { token: p2Token });
+      check('GET /api/games/code/:joinCode returns game', joinCodeRes.status === 200, `got ${joinCodeRes.status}`);
+    }
+
+    const privateListRes = await call('/api/games/private', { token: p2Token });
+    const privateGamesList = Array.isArray(privateListRes.data.data)
+      ? privateListRes.data.data
+      : [];
+    check(
+      'GET /api/games/private lists the new private game',
+      privateListRes.status === 200 && privateGamesList.some((g) => g.id === createdPrivateGameId),
+      `got ${privateListRes.status}`,
+    );
 
     // update the game
     if (createdGameId) {

@@ -280,32 +280,138 @@ async function getOpenGames(req, res, next) {
     }
 }
 
+async function getPrivateGames(req, res, next) {
+    try {
+        const today = new Date();
+
+        const privateGames = await prisma.game.findMany({
+            where: {
+                status: "ACTIVE",
+                privacy: "PRIVATE",
+                endDate: {
+                    gt: today,
+                },
+            },
+            orderBy: {
+                startDate: "desc",
+            },
+        });
+
+        return res.status(200).json({
+            success: true,
+            data: privateGames,
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
+function normalizeJoinCode(code) {
+    if (code === undefined || code === null) return "";
+    return String(code).trim().toUpperCase();
+}
+
+function userIsParticipant(game, userId) {
+    if (!userId) return false;
+    const numericUserId = Number(userId);
+    return game.participants.some(
+        (participant) => participant.userId === numericUserId,
+    );
+}
+
+function canViewGameLobby(game, userId, joinCodeQuery) {
+    if (game.privacy === "PUBLIC") {
+        return true;
+    }
+
+    if (game.privacy === "SOLO") {
+        return userIsParticipant(game, userId);
+    }
+
+    if (game.privacy === "PRIVATE") {
+        if (userIsParticipant(game, userId)) {
+            return true;
+        }
+
+        const suppliedCode = normalizeJoinCode(joinCodeQuery);
+        if (!suppliedCode || !game.joinCode) {
+            return false;
+        }
+
+        return suppliedCode === game.joinCode;
+    }
+
+    return false;
+}
+
+function formatLobbyGame(game) {
+    const sortedParticipants = [...game.participants].sort((a, b) => a.id - b.id);
+    const hostParticipant = sortedParticipants[0] ?? null;
+
+    return {
+        id: game.id,
+        lobbyName: game.lobbyName,
+        pictionaryWord: game.pictionaryWord,
+        joinCode: game.joinCode,
+        maxParticipants: game.maxParticipants,
+        status: game.status,
+        privacy: game.privacy,
+        startDate: game.startDate,
+        endDate: game.endDate,
+        voteEndDate: game.voteEndDate,
+        currentParticipants: sortedParticipants.length,
+        hostUserId: hostParticipant?.userId ?? null,
+        participants: sortedParticipants.map((participant) => ({
+            participantId: participant.id,
+            userId: participant.userId,
+            name: participant.user.name,
+            isHost: hostParticipant?.id === participant.id,
+        })),
+    };
+}
+
 //get game information (eg partipants, status, privacy, etc)
 async function getGameStatus(req, res, next) {
-    try{
+    try {
         const gameId = Number(req.params.id);
-        
+        const viewerUserId = req.userId ?? null;
+        const joinCodeQuery = req.query.joinCode;
+
         const game = await prisma.game.findUnique({
             where: {
-                id: gameId 
+                id: gameId,
             },
             include: {
-                participants: true
-            }
+                participants: {
+                    orderBy: { id: "asc" },
+                    include: {
+                        user: {
+                            select: {
+                                id: true,
+                                name: true,
+                            },
+                        },
+                    },
+                },
+            },
         });
 
         if (!game) {
             return res.status(404).json({ message: "Game lobby not found" });
         }
 
-        return res.status(200).json({
-            success: true, 
-            data: {
-                ...game,
-                currentParticipants: game.participants.length,
-            }
-        });
+        if (!canViewGameLobby(game, viewerUserId, joinCodeQuery)) {
+            const message =
+                game.privacy === "PRIVATE"
+                    ? "Join code required to view this private lobby"
+                    : "You do not have access to this lobby";
+            return res.status(403).json({ message });
+        }
 
+        return res.status(200).json({
+            success: true,
+            data: formatLobbyGame(game),
+        });
     } catch (error) {
         next(error);
     }
@@ -406,6 +512,36 @@ async function getVotes(req, res, next) {
     }
 }
 
+async function getGameByJoinCode(req, res, next) {
+    try {
+        const joinCode = String(req.params.joinCode || "").trim().toUpperCase();
+
+        const game = await prisma.game.findUnique({
+            where: {
+                joinCode,
+            },
+            include: {
+                participants: true,
+            },
+        });
+
+        if (!game) {
+            return res.status(404).json({
+                success: false,
+                message: "Game lobby not found",
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Game lobby found with join code",
+            data: game,
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
 async function update(req, res, next) {
     try {
         const gameId = Number(req.params.id);
@@ -476,8 +612,10 @@ module.exports = {
     join,
     submitDrawing,
     getOpenGames,
+    getPrivateGames,
     getGameStatus,
     getDrawings,
     getVotes,
+    getGameByJoinCode,
     update,
 }

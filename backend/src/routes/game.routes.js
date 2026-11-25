@@ -1,15 +1,17 @@
 const express = require("express");
 const router = express.Router();
-const { requireAuth } = require("../middleware/auth.middleware");
+const { requireAuth, optionalAuth } = require("../middleware/auth.middleware");
 
 const { 
     create, 
     join,
     submitDrawing,
     getOpenGames,
+    getPrivateGames,
     getGameStatus,
     getDrawings,
     getVotes,
+    getGameByJoinCode,
     update,
 } = require("../controllers/game.controller");
 
@@ -26,7 +28,9 @@ router.patch("/:id", requireAuth, update);
 router.get("/:id/drawings", requireAuth, getDrawings);
 router.get("/:id/votes", requireAuth, getVotes);
 
+router.get("/code/:joinCode", requireAuth, getGameByJoinCode);
+router.get("/private", requireAuth, getPrivateGames);
 router.get("/", getOpenGames);
-router.get("/:id", getGameStatus);
+router.get("/:id", optionalAuth, getGameStatus);
 
 module.exports = router;
