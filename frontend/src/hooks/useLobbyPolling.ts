@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchLobby } from "../api/games/lobby";
 import { LOBBY_POLL_MS } from "../api/games/lobbyPolling";
+import { getUserIdFromToken } from "../lib/auth";
 import type { LobbyDetails } from "../types/lobby";
 import { toLobby } from "../utils/lobbyMap";
 
@@ -8,14 +9,14 @@ export type LobbyPhase = "loading" | "error" | "ready";
 
 type UseLobbyPollingOptions = {
   gameId: string;
-  isJoiner: boolean;
+  joinCode: string | null;
   preview: string | null;
   retryCount: number;
 };
 
 export function useLobbyPolling({
   gameId,
-  isJoiner,
+  joinCode,
   preview,
   retryCount,
 }: UseLobbyPollingOptions) {
@@ -37,9 +38,10 @@ export function useLobbyPolling({
     async function load(isFirst: boolean) {
       if (isFirst) setPhase("loading");
       try {
-        const game = await fetchLobby(gameId);
+        const game = await fetchLobby(gameId, joinCode);
         if (ignore) return;
-        setLobby((current) => toLobby(game, current?.players ?? [], isJoiner));
+        const viewerUserId = getUserIdFromToken();
+        setLobby((current) => toLobby(game, current?.players ?? [], viewerUserId));
         setPhase("ready");
       } catch {
         if (ignore) return;
@@ -61,7 +63,7 @@ export function useLobbyPolling({
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [gameId, preview, retryCount, isJoiner]);
+  }, [gameId, joinCode, preview, retryCount]);
 
   return { lobby, phase, setLobby };
 }

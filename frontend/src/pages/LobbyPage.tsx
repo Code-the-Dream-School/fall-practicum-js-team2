@@ -17,7 +17,9 @@ import { BackLink } from "../components/common/BackLink";
 import { BottomNav } from "../components/common/BottomNav";
 import { Button } from "../components/common/Button";
 import { PageHeader } from "../components/common/PageHeader";
+import { joinGame } from "../api/games/join";
 import { useLobbyPolling } from "../hooks/useLobbyPolling";
+import { AuthError, TOKEN_KEY } from "../lib/auth";
 import type { LobbyDetails, LobbyDialog } from "../types/lobby";
 import { buildLobbyInviteMessage, copyText } from "../utils/lobbyInvite";
 import { joinNames } from "../utils/lobbyMap";
@@ -26,12 +28,13 @@ export function LobbyPage() {
   const { id = "1" } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const isJoiner = searchParams.get("role") === "guest";
+  const inviteCode = searchParams.get("code");
   const preview = searchParams.get("state");
   const [retryCount, setRetryCount] = useState(0);
+  const [joinError, setJoinError] = useState<string | null>(null);
   const { lobby, phase, setLobby } = useLobbyPolling({
     gameId: id,
-    isJoiner,
+    joinCode: inviteCode,
     preview,
     retryCount,
   });
@@ -41,6 +44,38 @@ export function LobbyPage() {
   const copied = copiedTick > 0;
   const players = lobby?.players ?? [];
   const you = players.find((player) => player.you);
+  const isGuest = Boolean(you && !you.host);
+
+  useEffect(() => {
+    let ignore = false;
+
+    async function ensureMember() {
+      const numericId = Number(id);
+      if (!Number.isFinite(numericId) || numericId < 1) return;
+      setJoinError(null);
+      try {
+        await joinGame(numericId, inviteCode ?? undefined);
+      } catch (error) {
+        if (ignore) return;
+        if (error instanceof AuthError) {
+          localStorage.removeItem(TOKEN_KEY);
+          navigate("/login", {
+            replace: true,
+            state: { from: `/challenges/${id}/lobby${inviteCode ? `?code=${inviteCode}` : ""}` },
+          });
+          return;
+        }
+        setJoinError(
+          error instanceof Error ? error.message : "Could not join this lobby.",
+        );
+      }
+    }
+
+    void ensureMember();
+    return () => {
+      ignore = true;
+    };
+  }, [id, inviteCode, navigate]);
 
   useEffect(() => {
     if (!copied) return;
@@ -199,11 +234,17 @@ export function LobbyPage() {
       <PageHeader
         title={lobby.name}
         subtitle={
-          isJoiner
+          isGuest
             ? `Hosted by ${lobby.hostName} · Plan, walk, and share your route art.`
             : "Plan, walk, and share your route art."
         }
       />
+
+      {joinError ? (
+        <p className="lobby-error" role="alert">
+          {joinError}
+        </p>
+      ) : null}
 
       {lobby.code ? (
       <button
@@ -235,7 +276,7 @@ export function LobbyPage() {
         </p>
         <div className="lobby-players">
           {players.map((player) => {
-            const showAsYou = isJoiner && player.you;
+            const showAsYou = player.you;
             return (
             <div key={player.userId} className="lobby-player">
               <div className="lobby-avatar-wrap">
@@ -287,7 +328,7 @@ export function LobbyPage() {
         </div>
       </section>
 
-      {isJoiner && you ? (
+      {isGuest && you ? (
         <div className="lobby-ready">
           <div>
             <h2>I'm ready</h2>
@@ -327,7 +368,7 @@ export function LobbyPage() {
       </section>
 
       <div className="lobby-actions">
-        {isJoiner ? (
+        {isGuest ? (
           <>
             <p className="lobby-waiting">
               <span className="lobby-waiting-dots" aria-hidden="true">

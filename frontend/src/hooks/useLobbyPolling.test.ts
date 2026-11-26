@@ -66,7 +66,7 @@ describe("useLobbyPolling", () => {
     const { result } = renderHook(() =>
       useLobbyPolling({
         gameId: "7",
-        isJoiner: false,
+        joinCode: null,
         preview: null,
         retryCount: 0,
       }),
@@ -74,7 +74,7 @@ describe("useLobbyPolling", () => {
 
     await waitFor(() => expect(result.current.phase).toBe("ready"));
     expect(fetchLobby).toHaveBeenCalledTimes(1);
-    expect(fetchLobby).toHaveBeenCalledWith("7");
+    expect(fetchLobby).toHaveBeenCalledWith("7", null);
     expect(result.current.lobby?.players.map((player) => player.name)).toEqual([
       "Tanis",
       "Edward",
@@ -85,7 +85,7 @@ describe("useLobbyPolling", () => {
     const { result } = renderHook(() =>
       useLobbyPolling({
         gameId: "7",
-        isJoiner: false,
+        joinCode: null,
         preview: null,
         retryCount: 0,
       }),
@@ -113,7 +113,7 @@ describe("useLobbyPolling", () => {
     const { result } = renderHook(() =>
       useLobbyPolling({
         gameId: "7",
-        isJoiner: false,
+        joinCode: null,
         preview: null,
         retryCount: 0,
       }),
@@ -133,7 +133,7 @@ describe("useLobbyPolling", () => {
     const { result } = renderHook(() =>
       useLobbyPolling({
         gameId: "7",
-        isJoiner: false,
+        joinCode: null,
         preview: null,
         retryCount: 0,
       }),
@@ -159,7 +159,7 @@ describe("useLobbyPolling", () => {
       (props: { retryCount: number }) =>
         useLobbyPolling({
           gameId: "7",
-          isJoiner: false,
+          joinCode: null,
           preview: "error",
           retryCount: props.retryCount,
         }),

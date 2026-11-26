@@ -191,7 +191,7 @@ export function HomeDashboard() {
         <ButtonLink
           text="Join challenge"
           variant="secondary"
-          path="/challenges"
+          path="/challenges/join"
         />
       </div>
       <section className="home-active-challenge">

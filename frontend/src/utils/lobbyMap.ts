@@ -11,15 +11,10 @@ export function durationHours(startDate: string | null, endDate: string | null) 
 export function toLobby(
   game: LobbyApiGame,
   previous: LobbyPlayer[],
-  isJoiner: boolean,
+  viewerUserId: number | null,
 ): LobbyDetails {
   const readyByUser = new Map(previous.map((player) => [player.userId, player.ready]));
-  const previousYou = previous.find((player) => player.you)?.userId;
   const host = game.participants.find((player) => player.isHost);
-  const guestIds = game.participants
-    .filter((player) => !player.isHost)
-    .map((player) => player.userId);
-  const youId = previousYou ?? guestIds[0];
 
   return {
     name: game.lobbyName,
@@ -34,7 +29,7 @@ export function toLobby(
       name: player.name,
       host: player.isHost,
       ready: player.isHost || (readyByUser.get(player.userId) ?? false),
-      you: isJoiner && player.userId === youId,
+      you: viewerUserId !== null && player.userId === viewerUserId,
     })),
   };
 }
