@@ -25,6 +25,19 @@ const PROMPT_IMAGES: Record<string, string> = {
   star: starImg,
   swan: swanImg,
 };
+function formatTimeLeft(endDateStr?: string) : 
+string {
+  if(!endDateStr) return "Ongoing";
+  const diffSec = Math.floor((new Date(endDateStr).getTime() - Date.now()) / 1000);
+  if (diffSec <= 0) return "Ended";
+  const hours = Math.floor(diffSec / 3600);
+  if (hours >= 24) {
+    const days = Math.floor(hours / 24);
+    return `${days}d left`;
+  }
+  const mins = Math.floor((diffSec % 3600) /60);
+  return `${hours}h ${mins}m left`;
+}
 
 export const ChallengeLobbyCard: React.FC<ChallengeLobbyCardProps> = ({
   challenge,
@@ -36,10 +49,19 @@ export const ChallengeLobbyCard: React.FC<ChallengeLobbyCardProps> = ({
   return (
     <article className="challenge-lobby-card">
       <div className="challenge-lobby-card-header">
+        <div className="challenge-lobby-card-badges">
+          {/* Status Badge */}
+          <span className={`challenge-status-badge status-${challenge.status.toLowerCase()}`}>
+            {challenge.status === "ACTIVE" ? "Active" : challenge.status === "CANCELLED" ? "Cancelled" : "Completed"}
+          </span>
+        {/* Difficulty Badge */}
         <span className="challenge-lobby-card-badge">
           {challenge.difficulty ?? "EASY"}
         </span>
+      </div>
+      {/* Time Remaining */}
         <span className="challenge-lobby-card-details">
+          ⏱️{formatTimeLeft(challenge.endDate)} · 
           {challenge.participantsCount ?? 1} players ·{" "}
           {challenge.privacy === "PUBLIC" ? "Public" : "Private"} lobby
         </span>
@@ -64,9 +86,11 @@ export const ChallengeLobbyCard: React.FC<ChallengeLobbyCardProps> = ({
       <div className="challenge-lobby-card-footer"> 
         <Button
           variant="primary"
+          disabled={challenge.status === "CANCELLED"}
           onClick={() => onSelect?.(challenge.id)}
         >
-          View Lobby
+          {challenge.status === "CANCELLED" ? "Cancelled" : "View Lobby"}
+        
         </Button>
       </div>
     </article>
