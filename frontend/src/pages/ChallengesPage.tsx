@@ -49,9 +49,15 @@ export const ChallengesPage: React.FC = () => {
             if (!res.ok) throw new Error('Failed to load challenges.');
             return res.json();
         })
-        .then((data: Challenge[]) => {
-            setChallenges(data);
-            setError(null);
+        // Extract array from result.data
+        .then((result) => {
+        if (result.success && Array.isArray(result.data)) {
+            setChallenges(result.data);}
+            else if (Array.isArray(result)) {
+                setChallenges(result); }
+                else { 
+                    throw new Error('Unexpected response format');}
+                    setError(null);
         })
         .catch((err) => {
             console.error(err);
@@ -64,7 +70,7 @@ export const ChallengesPage: React.FC = () => {
     }, []);
 
     const handleSelectChallenge = (id: number | string) => {
-        navigate(`/challenges/${id}/lobby`);
+        navigate('/plan-route', { state : {challengeId: id }});
     };
 
 return (
