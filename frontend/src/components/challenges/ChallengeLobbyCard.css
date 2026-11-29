@@ -17,7 +17,7 @@
 .challenge-lobby-card-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
 }
 .challenge-lobby-card-badge {
   font-size: var(--font-size-caption);
@@ -98,4 +98,18 @@
   background-color: rgba(173, 190, 208, 0.15);
   color: var(--color-text-muted);
   border: 1px solid var(--color-border);
+}
+
+/* Right-side details and timer column */
+.challenge-lobby-card-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+  text-align: right;
+}
+.challenge-lobby-card-timer {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+  font-weight: 500;
 }

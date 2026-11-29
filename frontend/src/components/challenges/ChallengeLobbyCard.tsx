@@ -59,12 +59,17 @@ export const ChallengeLobbyCard: React.FC<ChallengeLobbyCardProps> = ({
           {challenge.difficulty ?? "EASY"}
         </span>
       </div>
-      {/* Time Remaining */}
+      {/* Player count, Privacy and Timer */}
+      <div className="challenge-lobby-card-meta">
         <span className="challenge-lobby-card-details">
-          ⏱️{formatTimeLeft(challenge.endDate)} · 
+          
           {challenge.participantsCount ?? 1} players ·{" "}
           {challenge.privacy === "PUBLIC" ? "Public" : "Private"} lobby
         </span>
+        <span className="challenge-lobby-card-timer">
+          ⏱️{formatTimeLeft(challenge.endDate)}  
+        </span>
+      </div>
       </div>
 
       {thumbnailImg && (
