@@ -1,0 +1,13 @@
+.join-challenge-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 40rem;
+  margin-inline: auto;
+  background-color: var(--color-background);
+  min-height: 100dvh;
+  color: var(--color-text);
+  --page-padding-x: var(--space-md);
+  padding: var(--space-lg) var(--page-padding-x) 0;
+  font-family: "Inter", sans-serif;
+}
