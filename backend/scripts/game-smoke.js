@@ -127,6 +127,7 @@ async function main() {
       body: privateGamePayload,
     });
     createdPrivateGameId = createPrivateRes.data.data.id;
+    createdPrivateGameJoinCode = createPrivateRes.data.data.joinCode;
     check(
       'POST /api/games creates a private game (201 + id)',
       createPrivateRes.status === 201 && Boolean(createdPrivateGameId),
@@ -192,6 +193,16 @@ async function main() {
       `got ${listRes.status}`
     );
 
+    const privateRes = await call('/api/games', { token: p2Token });
+    const privateGamesList = Array.isArray(privateRes.data.data) 
+        ? privateRes.data.data 
+        : privateRes.data.games || [];
+    check(
+      'GET /api/games lists the new private game',
+      privateRes.status === 200 && gamesList.some((g) => g.id === createdGameId),
+      `got ${privateRes.status}`
+    );
+
     // Get public game status
     const statusRes = await call(`/api/games/${createdGameId}`);
     check('GET /api/games/:id returns game status', statusRes.status === 200, `got ${statusRes.status}`);
@@ -203,6 +214,10 @@ async function main() {
     // Get votes of joined game
     const voteRes = await call(`/api/games/${createdGameId}/votes`, { token: hostToken });
     check('GET /api/games/:id/votes', voteRes.status === 200, `got ${voteRes.status}`);
+
+    // Get game from join code
+    const joinCodeRes = await call(`/api/games/code/${createdPrivateGameJoinCode}`, { token: p2Token });
+    check(`Get /api/games/code/:joincode returns game`, joinCodeRes.status === 200, `got ${joinCodeRes.status}`);
 
     // update the game
     if (createdGameId) {
