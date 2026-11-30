@@ -1,6 +1,8 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const prisma = require('../config/prisma');
+const crypto = require('crypto');
+const googleAuth = require('../utils/googleAuth');
 
 const SALT_ROUNDS = 10;
 const TOKEN_TTL = '7d';
@@ -67,6 +69,40 @@ async function register(req, res) {
   }
 }
 
+// POST /api/auth/googleLogin
+async function googleLogin(req, res) {
+  const authorizationCode = typeof req.body.code === 'string' ? req.body.code : '';
+  if (!authorizationCode) {
+    return res.status(400).json({ error: 'Authorization code is required.' });
+  }
+
+  try {
+    const googleUser = await GoogleAuth.verifyCode(authorizationCode);
+    const email = googleUser.email.trim().toLowerCase();
+    const name = (googleUser.name?.trim() || email.split('@')[0]).slice(0, 30);
+
+    let user = await prisma.user.findUnique({
+      where: { email },
+    });
+
+    if (!user) {
+      const randomPassword = crypto.randomBytes(32).toString('hex');
+      const hashedPassword = await bcrypt.hash(randomPassword, SALT_ROUNDS);
+      user = await prisma.user.create({
+        data: {
+          email, 
+          name, 
+          hashedPassword,
+        },
+      });
+    }
+    return res.json({ user: publicUser(user), token: signToken(user) });
+  } catch(error) {
+      console.error('Google authentication error:', error.message || error);
+      return res.status(401).json({ error: 'Google authentication failed.' });
+  }
+}
+
 // POST /api/auth/login
 async function login(req, res) {
   const email =
@@ -79,7 +115,7 @@ async function login(req, res) {
 
   try {
     const user = await prisma.user.findUnique({ where: { email } });
-    const hash = user ? user.hashedPassword : DUMMY_PASSWORD_HASH;
+    const hash = user && user.hashedPassword ? user.hashedPassword : DUMMY_PASSWORD_HASH;
     const passwordMatches = await bcrypt.compare(password, hash);
     if (!user || !passwordMatches) {
       return res.status(401).json({ error: 'Invalid email or password.' });
@@ -112,4 +148,4 @@ function logout(req, res) {
   return res.json({ message: 'Logged out.' });
 }
 
-module.exports = { register, login, me, logout };
+module.exports = { register, login, me, logout, googleLogin };
