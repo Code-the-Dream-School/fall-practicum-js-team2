@@ -2,7 +2,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const prisma = require('../config/prisma');
 const crypto = require('crypto');
-const googleAuth = require('../utils/googleAuth');
+const GoogleAuth = require('../utils/googleAuth');
 
 const SALT_ROUNDS = 10;
 const TOKEN_TTL = '7d';
