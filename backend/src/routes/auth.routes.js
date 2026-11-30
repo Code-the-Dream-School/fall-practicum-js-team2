@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { register, login, me, logout } = require('../controllers/auth.controller');
+const { register, login, googleLogin, me, logout } = require('../controllers/auth.controller');
 const { requireAuth } = require('../middleware/auth.middleware');
 
 // Mounted at /api/auth
