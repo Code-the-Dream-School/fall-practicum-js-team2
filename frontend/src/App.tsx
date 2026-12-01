@@ -11,6 +11,7 @@ import { LeaderboardPage } from "./pages/LeaderboardPage";
 import { CreateChallengePage } from "./pages/CreateChallengePage";
 import { YourActivityPage } from "./pages/YourActivityPage";
 import { RoutePreviewPage } from "./pages/RoutePreviewPage";
+import { ProfilePage } from "./pages/ProfilePage";
 
 function App() {
   return (
@@ -21,7 +22,7 @@ function App() {
         <Route path="/home" element={<HomeDashboard />} />
         <Route path="/challenges" element={<ChallengesPage />} />
         <Route path="/plan-route" element={<PlanRoute />} />
-        <Route path="/profile" element={""} />
+        <Route path="/profile" element={<ProfilePage />} />
         <Route path="/challenges/new" element={<CreateChallengePage />} />
         <Route path="/challenges/join" element={""} />
         <Route path="/challenges/:id/vote" element={<VotingPage />} />
