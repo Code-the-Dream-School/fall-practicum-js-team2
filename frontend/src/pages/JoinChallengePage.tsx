@@ -3,9 +3,15 @@ import { JoinChallengeCard } from "../components/challenges/JoinChallengeCard";
 import { BackLink } from "../components/common/BackLink";
 import { BottomNav } from "../components/common/BottomNav";
 import { PageHeader } from "../components/common/PageHeader";
+import pointMapUrl from "../assets/point-map.lottie?url";
+import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 import "./JoinChallenge.css";
 
 export function JoinChallengePage() {
+  const prefersReducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+
   return (
     <div className="join-challenge-page">
       <BackLink pathDestination="/home" pathName="Home" />
@@ -25,6 +31,18 @@ export function JoinChallengePage() {
         path="/challenges"
         icon={GlobeIcon}
       />
+      <div className="join-challenge-page-lower-illustration">
+        <div className="join-challenge-page-canvas" aria-hidden="true">
+          <DotLottieReact
+            src={pointMapUrl}
+            loop={!prefersReducedMotion}
+            autoplay={!prefersReducedMotion}
+          />
+        </div>
+        <p className="join-challenge-page-canvas-tagline">
+          Get moving. Draw routes. Compete with friends!
+        </p>
+      </div>
       <BottomNav />
     </div>
   );
