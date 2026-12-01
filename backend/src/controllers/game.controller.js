@@ -283,24 +283,25 @@ async function getOpenGames(req, res, next) {
 async function getPrivateGames(req, res, next) {
     try {
         const today = new Date();
-
+        
         const privateGames = await prisma.game.findMany({
             where: {
                 status: "ACTIVE",
                 privacy: "PRIVATE",
                 endDate: {
-                    gt: today,
-                },
+                    gt: today
+                }
             },
             orderBy: {
-                startDate: "desc",
-            },
+                startDate: 'desc'
+            }
         });
 
         return res.status(200).json({
-            success: true,
-            data: privateGames,
+            success:true, 
+            data: privateGames
         });
+
     } catch (error) {
         next(error);
     }
@@ -514,29 +515,30 @@ async function getVotes(req, res, next) {
 
 async function getGameByJoinCode(req, res, next) {
     try {
-        const joinCode = String(req.params.joinCode || "").trim().toUpperCase();
+        const joinCode = req.params.joinCode.trim().toUpperCase();
 
         const game = await prisma.game.findUnique({
             where: {
-                joinCode,
+                joinCode
             },
             include: {
-                participants: true,
-            },
+                participants: true
+            }
         });
 
         if (!game) {
             return res.status(404).json({
                 success: false,
-                message: "Game lobby not found",
+                message: "Game lobby not found"
             });
         }
 
         return res.status(200).json({
             success: true,
             message: "Game lobby found with join code",
-            data: game,
+            data: game
         });
+
     } catch (error) {
         next(error);
     }
@@ -564,7 +566,7 @@ async function update(req, res, next) {
             return res.status(404).json({
                 success: false,
                 message: "Game lobby not found"
-            })
+            });
         }
 
         //First participant is the creator

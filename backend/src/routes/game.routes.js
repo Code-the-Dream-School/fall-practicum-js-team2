@@ -27,7 +27,6 @@ router.post("/:id/submit", requireAuth, validateSubmitDrawing, submitDrawing);
 router.patch("/:id", requireAuth, update);
 router.get("/:id/drawings", requireAuth, getDrawings);
 router.get("/:id/votes", requireAuth, getVotes);
-
 router.get("/code/:joinCode", requireAuth, getGameByJoinCode);
 router.get("/private", requireAuth, getPrivateGames);
 router.get("/:id/lobby", optionalAuth, getGameStatus);

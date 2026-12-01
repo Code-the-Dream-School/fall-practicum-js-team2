@@ -18,6 +18,7 @@ const MOCK_CHALLENGES: Challenge[] = [
     privacy: 'PRIVATE',
     difficulty: 'EASY',
     participantsCount: 5,
+    endDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(), //2 days left
     },
     {
     id: 2,
@@ -26,14 +27,16 @@ const MOCK_CHALLENGES: Challenge[] = [
     privacy: 'PUBLIC',
     difficulty: 'MEDIUM',
     participantsCount: 5,
+    endDate: new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString(), // 6 hours left
     },
     {
     id: 3,
     pictionaryWord: 'Swan',
-    status: 'ACTIVE',
+    status: 'CANCELLED',
     privacy: 'PRIVATE',
     difficulty: 'HARD',
     participantsCount: 4,
+    endDate: new Date(Date.now() - 1000).toISOString(), //Ended
     },
 ];
 
@@ -52,9 +55,14 @@ export const ChallengesPage: React.FC = () => {
             if (!res.ok) throw new Error('Failed to load challenges.');
             return res.json();
         })
-        .then((payload: { data?: Challenge[] }) => {
-            const list = Array.isArray(payload?.data) ? payload.data : [];
-            setChallenges(list);
+        .then((result: { success?: boolean; data?: Challenge[] } | Challenge[]) => {
+            if (!Array.isArray(result) && result.success && Array.isArray(result.data)) {
+                setChallenges(result.data);
+            } else if (Array.isArray(result)) {
+                setChallenges(result);
+            } else {
+                throw new Error('Unexpected response format');
+            }
             setError(null);
         })
         .catch((err) => {
@@ -100,8 +108,8 @@ export const ChallengesPage: React.FC = () => {
 
 return (
     <div className="challenges-page">
-        <BackLink pathDestination='/home' pathName='Home'/>
-        <PageHeader title="Active Challenges" subtitle="Pick a lobby and start drawing your route."/>
+        <BackLink pathDestination='/challenges/join' pathName='Join a Challenge'/>
+        <PageHeader title="Challenges" subtitle="Pick a lobby and start drawing your route."/>
 
         {/* {challenge cards feed} */}
         <section className="challenges-feed">
