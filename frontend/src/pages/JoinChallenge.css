@@ -10,4 +10,23 @@
   --page-padding-x: var(--space-md);
   padding: var(--space-lg) var(--page-padding-x) 0;
   font-family: "Inter", sans-serif;
+
+  .join-challenge-page-canvas-tagline {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+    text-align: center;
+  }
+}
+
+.join-challenge-page-canvas {
+  width: 100%;
+  aspect-ratio: 368 / 240;
+  margin-inline: auto;
+}
+
+.join-challenge-page-lower-illustration {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
 }
