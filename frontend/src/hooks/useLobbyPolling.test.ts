@@ -99,7 +99,7 @@ describe("useLobbyPolling", () => {
     await delay(pollMs + 50);
 
     await waitFor(() => expect(result.current.lobby?.players).toHaveLength(3));
-    expect(fetchLobby.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(vi.mocked(fetchLobby).mock.calls.length).toBeGreaterThanOrEqual(2);
     expect(result.current.lobby?.players.map((player) => player.name)).toEqual([
       "Tanis",
       "Edward",
@@ -124,7 +124,7 @@ describe("useLobbyPolling", () => {
 
     await delay(pollMs * 2);
 
-    expect(fetchLobby.mock.calls.length).toBe(callsAfterLoad);
+    expect(vi.mocked(fetchLobby).mock.calls.length).toBe(callsAfterLoad);
   });
 
   it("refetches when the tab becomes visible again", async () => {
@@ -151,7 +151,7 @@ describe("useLobbyPolling", () => {
     });
 
     await waitFor(() => expect(result.current.lobby?.players).toHaveLength(3));
-    expect(fetchLobby.mock.calls.length).toBeGreaterThan(callsAfterLoad);
+    expect(vi.mocked(fetchLobby).mock.calls.length).toBeGreaterThan(callsAfterLoad);
   });
 
   it("skips the API when preview=error until retry", () => {

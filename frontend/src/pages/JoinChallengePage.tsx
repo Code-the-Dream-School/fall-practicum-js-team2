@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { BackLink } from "../components/common/BackLink";
 import { BottomNav } from "../components/common/BottomNav";
 import { Button } from "../components/common/Button";
+import { ButtonLink } from "../components/common/ButtonLink";
 import { PageHeader } from "../components/common/PageHeader";
 import { fetchGameIdByJoinCode, joinGame } from "../api/games/join";
 import { AuthError, TOKEN_KEY } from "../lib/auth";
@@ -75,9 +76,11 @@ export function JoinChallengePage() {
         </Button>
       </form>
 
-      <Button variant="secondary" onClick={() => navigate("/challenges")}>
-        Browse public challenges
-      </Button>
+      <ButtonLink
+        text="Browse public challenges"
+        variant="secondary"
+        path="/challenges"
+      />
 
       <BottomNav />
     </div>
