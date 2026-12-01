@@ -13,7 +13,13 @@ export const YourActivityPage: React.FC = () => {
     const location = useLocation();
 
 
-const passedImage = (location.state as {routeImage?: string })?.routeImage;
+const state = location.state as {
+    routeImage?: string;
+    distance?: string;
+    duration?: string;
+} | undefined;
+
+const passedImage = state?.routeImage;
 
 // user greeting
 const [userName, setUserName] = useState<string>("friend");
@@ -22,8 +28,9 @@ const [userName, setUserName] = useState<string>("friend");
 const [routeImage] = useState<string>(passedImage || featuredHeartRoute); //add setRouteImage when backend is ready
 
 // Route Stats
-const [distance] = useState<string>("3.2 mi");
-const [duration] = useState<string>("42 min");
+const [distance] = useState<string>(state?.distance || "3.2 mi");
+const [duration] = useState<string>(state?.duration || "42 min");
+
 const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
 // Fetch logged in user
@@ -74,7 +81,7 @@ const handleSubmitForVote = async () => {
 
     /*  const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
         const token = localStorage.getItem("vango_token");
-        try { const reponse = await fetch (`${API_BASE}/api/games/${id ?? '1'}/submit`, {
+        try { const response = await fetch (`${API_BASE}/api/games/${id ?? '1'}/submit`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -90,7 +97,7 @@ const handleSubmitForVote = async () => {
     
     });
     const result = await response.json();
-    console.log("Submission response: result");
+    console.log("Submission response:", result);
 } catch (error){
     console.error("Error submitting drawing:", error);
 }

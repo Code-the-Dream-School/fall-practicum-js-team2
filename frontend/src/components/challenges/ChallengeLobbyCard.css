@@ -17,7 +17,7 @@
 .challenge-lobby-card-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
 }
 .challenge-lobby-card-badge {
   font-size: var(--font-size-caption);
@@ -65,4 +65,51 @@
 
 .challenge-lobby-card-prompt-text strong {
   color: var(--color-accent);
+}
+
+/* Grouping for status & difficulty badges */
+.challenge-lobby-card-badges {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+/* Status Badges */
+.challenge-status-badge {
+  font-size: var(--font-size-caption);
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+/* Active Status: Soft Success Green */
+.challenge-status-badge.status-active {
+  background-color: rgba(133, 214, 177, 0.15);
+  color: var(--color-success);
+  border: 1px solid var(--color-success);
+}
+/* Cancelled Status: Soft Warning Red */
+.challenge-status-badge.status-cancelled {
+  background-color: var(--color-error-background);
+  color: var(--color-error-text);
+  border: 1px solid var(--color-error-border);
+}
+/* Completed Status: Muted */
+.challenge-status-badge.status-completed {
+  background-color: rgba(173, 190, 208, 0.15);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+}
+
+/* Right-side details and timer column */
+.challenge-lobby-card-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+  text-align: right;
+}
+.challenge-lobby-card-timer {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+  font-weight: 500;
 }
