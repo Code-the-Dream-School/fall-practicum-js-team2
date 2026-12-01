@@ -126,20 +126,20 @@ export const ProfilePage: React.FC = () => {
             </div>
 
             {/* User Avatar and Info */}
-            <section className="profile-user-info" aria-label="UserInformation">
+            <section className="profile-user-info" aria-label="User Information">
                 <div className="profile-avatar" aria-hidden="true">
                     {initials}
                 </div>
                 <div className="profile-user-details">
                     <h2 className="profile-user-name">{userName}</h2>
-                    ,<p className="profile-user-email">{userEmail}</p>
+                    <p className="profile-user-email">{userEmail}</p>
                 </div>
             </section>
             {/* Divider */}
             <hr className="profile-divider"/>
 
             {/* Stat Containers */}
-            <section className="profiel-stats-grid" aria-label="Profile Statistics">
+            <section className="profile-stats-grid" aria-label="Profile Statistics">
                 <div className="profile-stat-card">
                     <span className="stat-label">Routes Completed</span>
                     <span className="stat-value">{routesCompleted}</span>
@@ -156,7 +156,7 @@ export const ProfilePage: React.FC = () => {
                 <div className="profile-routes-grid">
                     {userRoutes.map((route) => (
                         <article key={route.id}
-                        className="profile-rouet-card">
+                        className="profile-route-card">
                             <div className="profile-route-image-container">
                                 <img src={route.imageUrl} alt={`${route.promptName} GPS route`}
                                 className="profile-route-image"/>
@@ -178,7 +178,7 @@ export const ProfilePage: React.FC = () => {
                     <div className="profile-award-card">
                         <div className="award-coin coin-gold" aria-hidden="true">1st</div>
                         <span className="award-count">{awards.firstPlace}</span>
-                        <span className="award-lavel">1st Place</span>
+                        <span className="award-label">1st Place</span>
                     </div>
                     <div className="profile-award-card">
                         <div className="award-coin coin-silver" aria-hidden="true">2nd</div>
