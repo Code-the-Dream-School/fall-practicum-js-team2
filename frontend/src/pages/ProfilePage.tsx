@@ -60,7 +60,7 @@ export const ProfilePage: React.FC = () => {
     const [userEmail, setUserEmail] = useState<string>("alex.rivera@vango.app");
 
     // Stats, routes, and awards (mock defaults)
-    const[routesCompleted] = useState<number>(12);
+    const[routesCompleted] = useState<number>(4);
     const[totalDistance] = useState<string>("42.8 mi");
     const [userRoutes] = useState<ProfileRouteItem[]>(MOCK_ROUTES);
     const [awards] = useState<UserAwards>({
