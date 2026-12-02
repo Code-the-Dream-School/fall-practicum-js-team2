@@ -132,8 +132,7 @@
 }
 
 .map-zoom,
-.map-locate,
-.map-players {
+.map-locate {
   position: absolute;
   z-index: 500;
 }
@@ -184,69 +183,6 @@
   border: 2px solid #062240;
   border-radius: 50%;
   box-shadow: inset 0 0 0 4px var(--color-accent), 7px 0 0 -6px #062240, -7px 0 0 -6px #062240, 0 7px 0 -6px #062240, 0 -7px 0 -6px #062240;
-}
-
-.map-players {
-  left: 10px;
-  bottom: 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: calc(100% - 20px);
-  padding: 5px 12px 5px 6px;
-  border-radius: 999px;
-  background: rgba(7, 22, 42, 0.9);
-}
-
-.map-avatars {
-  display: flex;
-  align-items: center;
-}
-
-.map-avatar {
-  display: grid;
-  width: 26px;
-  height: 26px;
-  margin-right: -6px;
-  place-items: center;
-  border: 2px solid #102840;
-  border-radius: 50%;
-  background: #f4f1e8;
-  color: #062240;
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
-.map-avatar.is-active {
-  background: var(--color-accent);
-  z-index: 1;
-}
-
-.map-players p {
-  margin: 0 0 0 8px;
-  color: #f6f5ee;
-  font-size: 0.78rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.map-letter-marker {
-  background: transparent;
-  border: 0;
-}
-
-.map-letter-marker span {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  border-radius: 50%;
-  background: #f6f5ee;
-  color: #062240;
-  font-family: var(--font-family);
-  font-size: 0.95rem;
-  font-weight: 700;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
 .live-legend {
