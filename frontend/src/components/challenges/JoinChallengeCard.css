@@ -1,0 +1,76 @@
+.join-challenge-card {
+  padding: 1rem;
+  border-radius: 1rem;
+  background-color: var(--color-surface);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-md);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    background-color 250ms ease-out,
+    transform 120ms ease-out;
+
+  h2 {
+    font-size: var(--font-size-body);
+    margin: 0;
+  }
+
+  p {
+    font-size: var(--font-size-small);
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+}
+
+.join-challenge-card-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.join-challenge-card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-accent);
+}
+
+.join-challenge-card-caret {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text);
+  transition: transform 200ms ease-out;
+}
+
+@media (hover: hover) {
+  .join-challenge-card:hover {
+    background-color: var(--color-secondary-hover);
+  }
+
+  .join-challenge-card:hover .join-challenge-card-caret {
+    transform: translateX(4px);
+  }
+}
+
+.join-challenge-card:active {
+  transform: scale(0.97);
+  background-color: var(--color-secondary-active);
+}
+
+.join-challenge-card:active .join-challenge-card-caret {
+  transform: translateX(4px);
+}
+
+.join-challenge-card:focus-visible {
+  outline: solid 2px white;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .join-challenge-card:active,
+  .join-challenge-card:hover .join-challenge-card-caret,
+  .join-challenge-card:active .join-challenge-card-caret {
+    transform: none;
+  }
+}
