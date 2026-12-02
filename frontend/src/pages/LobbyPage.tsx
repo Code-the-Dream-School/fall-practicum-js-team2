@@ -36,7 +36,7 @@ export function LobbyPage() {
   const preview = searchParams.get("state");
   const [retryCount, setRetryCount] = useState(0);
   const [joinError, setJoinError] = useState<string | null>(null);
-  const { lobby, phase, setLobby } = useLobbyPolling({
+  const { lobby, phase, setLobby, refetch } = useLobbyPolling({
     gameId: id,
     joinCode: inviteCode,
     preview,
@@ -145,9 +145,9 @@ export function LobbyPage() {
   }, [id, isGuest, lobby?.prompt, lobby?.startedAt, navigate]);
 
   useEffect(() => {
-    if (lobby?.status !== "CANCELLED" || !isGuest) return;
+    if (lobby?.status !== "CANCELLED") return;
     navigate("/challenges");
-  }, [isGuest, lobby?.status, navigate]);
+  }, [lobby?.status, navigate]);
 
   async function handleStart() {
     if (you && !you.host) return;
@@ -170,6 +170,7 @@ export function LobbyPage() {
     setDialog(null);
     try {
       await cancelLobby(id);
+      refetch();
       navigate("/challenges");
     } catch (error) {
       if (error instanceof AuthError) {
@@ -185,6 +186,7 @@ export function LobbyPage() {
     setDialog(null);
     try {
       await leaveLobby(id);
+      refetch();
       navigate("/challenges");
     } catch (error) {
       if (error instanceof AuthError) {
@@ -211,6 +213,7 @@ export function LobbyPage() {
     );
     try {
       await setLobbyReady(id, nextReady);
+      refetch();
     } catch (error) {
       setLobby((current) =>
         current
@@ -437,21 +440,29 @@ export function LobbyPage() {
                 <span />
                 <span />
               </span>
-              Waiting for {lobby.hostName} to start
+              {lobby.startedAt
+                ? "Challenge started"
+                : `Waiting for ${lobby.hostName} to start`}
             </p>
-            <button type="button" className="lobby-cancel" onClick={() => setDialog("leave")}>
-              Leave challenge
-            </button>
+            {lobby.startedAt ? null : (
+              <button type="button" className="lobby-cancel" onClick={() => setDialog("leave")}>
+                Leave challenge
+              </button>
+            )}
           </>
         ) : (
           <>
             <p className="lobby-host-note">You're the host</p>
-            <Button variant="primary" onClick={handleStart}>
-              Start challenge
-            </Button>
-            <button type="button" className="lobby-cancel" onClick={() => setDialog("cancel")}>
-              Cancel challenge
-            </button>
+            {lobby.startedAt ? null : (
+              <>
+                <Button variant="primary" onClick={handleStart}>
+                  Start challenge
+                </Button>
+                <button type="button" className="lobby-cancel" onClick={() => setDialog("cancel")}>
+                  Cancel challenge
+                </button>
+              </>
+            )}
           </>
         )}
       </div>

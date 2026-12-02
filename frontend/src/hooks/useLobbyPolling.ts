@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchLobby } from "../api/games/lobby";
 import { LOBBY_POLL_MS } from "../api/games/lobbyPolling";
 import { getUserIdFromToken } from "../lib/auth";
@@ -22,6 +22,7 @@ export function useLobbyPolling({
 }: UseLobbyPollingOptions) {
   const [lobby, setLobby] = useState<LobbyDetails | null>(null);
   const [phase, setPhase] = useState<LobbyPhase>("loading");
+  const loadRef = useRef<(isFirst: boolean) => Promise<void>>(async () => {});
 
   useEffect(() => {
     if (preview === "loading" && retryCount === 0) {
@@ -49,6 +50,7 @@ export function useLobbyPolling({
       }
     }
 
+    loadRef.current = load;
     load(true);
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") load(false);
@@ -65,5 +67,9 @@ export function useLobbyPolling({
     };
   }, [gameId, joinCode, preview, retryCount]);
 
-  return { lobby, phase, setLobby };
+  const refetch = useCallback(() => {
+    void loadRef.current(false);
+  }, []);
+
+  return { lobby, phase, setLobby, refetch };
 }
