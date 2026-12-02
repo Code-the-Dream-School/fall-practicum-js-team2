@@ -83,6 +83,11 @@
     margin: 0.25rem 0;
 }
 /* Side-by-Side Stats  */
+.profile-stats-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
 .profile-stats-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;

@@ -240,7 +240,9 @@ export const ProfilePage: React.FC = () => {
             <hr className="profile-divider"/>
 
             {/* Stat Containers */}
-            <section className="profile-stats-grid" aria-label="Profile Statistics">
+            <section className="profile-stats-section" aria-label="Your Activity">
+                <h2 className="profile-section-title">Your Activity</h2>
+                <div className="profile-stats-grid">
                 <div className="profile-stat-card">
                     <span className="stat-label">Routes Completed</span>
                     <span className="stat-value">{routesCompleted}</span>
@@ -248,6 +250,7 @@ export const ProfilePage: React.FC = () => {
                 <div className="profile-stat-card">
                     <span className="stat-label">Total Distance</span>
                     <span className="stat-value">{totalDistance}</span>
+                </div>
                 </div>
             </section>
 
