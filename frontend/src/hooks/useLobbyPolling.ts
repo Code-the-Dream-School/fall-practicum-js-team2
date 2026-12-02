@@ -21,18 +21,18 @@ export function useLobbyPolling({
   retryCount,
 }: UseLobbyPollingOptions) {
   const [lobby, setLobby] = useState<LobbyDetails | null>(null);
-  const [phase, setPhase] = useState<LobbyPhase>("loading");
+  const [fetchedPhase, setPhase] = useState<LobbyPhase>("loading");
   const loadRef = useRef<(isFirst: boolean) => Promise<void>>(async () => {});
+  const previewPhase: LobbyPhase | null =
+    retryCount === 0 && preview === "loading"
+      ? "loading"
+      : retryCount === 0 && preview === "error"
+        ? "error"
+        : null;
+  const phase = previewPhase ?? fetchedPhase;
 
   useEffect(() => {
-    if (preview === "loading" && retryCount === 0) {
-      setPhase("loading");
-      return;
-    }
-    if (preview === "error" && retryCount === 0) {
-      setPhase("error");
-      return;
-    }
+    if (previewPhase) return;
 
     let ignore = false;
 
@@ -65,7 +65,7 @@ export function useLobbyPolling({
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [gameId, joinCode, preview, retryCount]);
+  }, [gameId, joinCode, previewPhase]);
 
   const refetch = useCallback(() => {
     void loadRef.current(false);
