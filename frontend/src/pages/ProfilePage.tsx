@@ -201,7 +201,7 @@ export const ProfilePage: React.FC = () => {
             <div className="profile-header">
                 <PageHeader title="Profile"/>
                 {!isEditing && (
-                    <button type="button" className="profile-edit_trigger" onClick={handleStartEdit}>Edit</button>
+                    <button type="button" className="profile-edit-trigger" onClick={handleStartEdit}>Edit</button>
                 )}
             </div>
 

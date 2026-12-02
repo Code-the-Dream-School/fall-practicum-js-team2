@@ -12,21 +12,29 @@
 /* Title */
 .profile-header {
     display: flex;
-    flex-direction: column;
-    text-align: left;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-sm);
 }
-.profile-header .page-header-title {
-    font-size: 1.6rem;
-    font-weight: 700;
-    color: var(--color-text);
-    margin: 0;
-    text-align: left;
+.profile-edit-trigger {
+    background: none;
+    border: none;
+    padding: var(--space-xs) var(--space-sm);
+    color: var(--color-accent);
+    font-size: var(--font-size-body);
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.15s ease;
 }
-/* User Avatar and Info */
+.profile-edit-trigger:hover {
+    color: var(--color-accent-hover);
+    text-decoration: underline;
+}
 .profile-user-info {
     display: flex;
-    align-items: center;
-    gap: 1rem;
+    align-items: flex-start;
+    gap: var(--space-md);
+    margin-top: 0.5rem;
 }
 .profile-avatar {
     width: 72px;
@@ -45,6 +53,7 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
 }
 .profile-user-details {
+    flex: 1;
     display: flex;
     flex-direction: column;
     gap: 0.2rem;
@@ -238,4 +247,52 @@
     font-size: var(--font-size-caption);
     color: var(--color-text-muted);
     font-weight: 600;
+}
+/* Inline Edit Profile Form */
+.profile-edit-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    flex: 1;
+    min-width: 0;
+}
+.profile-edit-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    font-size: var(--font-size-caption);
+    color: var(--color-text-muted);
+    font-weight: 600;
+}
+
+.profile-edit-actions {
+    display: flex;
+    gap: var(--space-sm);
+    margin-top: var(--space-xs);
+}
+
+.profile-cancel-btn {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+}
+
+.profile-edit-error {
+    margin: 0;
+    padding: 0.6rem 0.85rem;
+    border-radius: var(--radius-button);
+    background-color: var(--color-error-background);
+    border: 1px solid var(--color-error-border);
+    color: var(--color-error-text);
+    font-size: var(--font-size-caption);
+}
+.profile-save-banner {
+    background-color: rgba(133, 214, 177, 0.15);
+    border: 1px solid var(--color-success);
+    color: var(--color-success);
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-button);
+    font-size: var(--font-size-small);
+    font-weight: 600;
+    text-align: center;
 }
