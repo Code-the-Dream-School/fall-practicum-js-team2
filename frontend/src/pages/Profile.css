@@ -269,19 +269,42 @@
     color: var(--color-text-muted);
     font-weight: 600;
 }
-
+.profile-edit-field input {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-button);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    font-size: var(--font-size-small);
+    font-family: var(--font-family);
+}
+.profile-edit-field input:focus {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+}
 .profile-edit-actions {
     display: flex;
     gap: var(--space-sm);
     margin-top: var(--space-xs);
 }
-
+.profile-edit-actions .button {
+    min-height: 2rem;
+    padding: 0.35rem 1rem;
+    font-size: var(--font-size-small);
+    font-weight: 600;
+    border-radius: 10px;
+}
 .profile-cancel-btn {
     background-color: var(--color-surface);
     border: 1px solid var(--color-border);
     color: var(--color-text-muted);
 }
-
+.profile-cancel-btn:hover {
+    background-color: var(--color-secondary-hover);
+    color: var(--color-text);
+}
 .profile-edit-error {
     margin: 0;
     padding: 0.6rem 0.85rem;
