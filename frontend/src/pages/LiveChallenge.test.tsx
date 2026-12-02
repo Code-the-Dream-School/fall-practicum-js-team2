@@ -7,6 +7,25 @@ import { formatKm } from '../utils/liveRoute'
 import { LiveChallenge } from './LiveChallenge'
 
 const fetchLobby = vi.hoisted(() => vi.fn())
+const nextWalk = vi.hoisted(() => {
+  const first: LatLng[] = [
+    [47.6, -122.33],
+    [47.61, -122.33],
+  ]
+  const second: LatLng[] = [...first, [47.62, -122.33]]
+  let step = 0
+  return {
+    reset() {
+      step = 0
+    },
+    emit() {
+      step += 1
+      return step === 1 ? first : second
+    },
+    first,
+    second,
+  }
+})
 
 vi.mock('../api/games/lobby', () => ({
   fetchLobby,
@@ -37,12 +56,7 @@ vi.mock('../components/Map/LiveWalkMap', () => ({
       <p>planned lines {plannedRoute.length}</p>
       <button
         type="button"
-        onClick={() =>
-          onPathChange?.([
-            [47.6, -122.33],
-            [47.61, -122.33],
-          ])
-        }
+        onClick={() => onPathChange?.(nextWalk.emit())}
       >
         emit path
       </button>
@@ -77,6 +91,7 @@ function renderLive(entry: { pathname: string; state?: { prompt?: string; stroke
 afterEach(() => {
   cleanup()
   fetchLobby.mockReset()
+  nextWalk.reset()
   vi.useRealTimers()
 })
 
@@ -111,6 +126,7 @@ describe('LiveChallenge', () => {
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }))
+    expect(screen.getAllByRole('button', { name: 'Resume' })).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: 'Save activity' }))
 
     expect(await screen.findByRole('heading', { name: 'Activity 42' })).toBeTruthy()
@@ -136,30 +152,38 @@ describe('LiveChallenge', () => {
     })
     expect(screen.getByText('00:02')).toBeTruthy()
 
+    fireEvent.click(screen.getByRole('button', { name: 'emit path' }))
+    const firstWalk = formatKm(routeLengthKm([nextWalk.first]))
+    expect(
+      screen.getByText(
+        (_, node) => node?.tagName === 'STRONG' && node.textContent === `${firstWalk} / ${plannedLabel} km`,
+      ),
+    ).toBeTruthy()
+
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    expect(screen.getByRole('button', { name: 'Resume' })).toBeTruthy()
     act(() => {
       vi.advanceTimersByTime(5000)
     })
     expect(screen.getByText('00:02')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'emit path' }))
+    expect(
+      screen.getByText(
+        (_, node) => node?.tagName === 'STRONG' && node.textContent === `${firstWalk} / ${plannedLabel} km`,
+      ),
+    ).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }))
     act(() => {
       vi.advanceTimersByTime(1000)
     })
     expect(screen.getByText('00:03')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'emit path' }))
-    const walked = formatKm(
-      routeLengthKm([
-        [
-          [47.6, -122.33],
-          [47.61, -122.33],
-        ],
-      ]),
-    )
+    const secondWalk = formatKm(routeLengthKm([nextWalk.second]))
     expect(
       screen.getByText(
-        (_, node) => node?.tagName === 'STRONG' && node.textContent === `${walked} / ${plannedLabel} km`,
+        (_, node) => node?.tagName === 'STRONG' && node.textContent === `${secondWalk} / ${plannedLabel} km`,
       ),
     ).toBeTruthy()
 

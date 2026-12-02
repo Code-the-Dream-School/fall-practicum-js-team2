@@ -98,7 +98,13 @@ export function LiveChallenge() {
           </div>
         </header>
 
-        <LiveWalkMap paused={paused} plannedRoute={plannedRoute} onPathChange={setRecordedPath} />
+        <LiveWalkMap
+          paused={paused}
+          plannedRoute={plannedRoute}
+          onPathChange={(path) => {
+            if (!paused) setRecordedPath(path)
+          }}
+        />
 
         <p className="live-legend">
           <span>Gold:</span> recorded route · Dashed: planned route
@@ -140,7 +146,7 @@ export function LiveChallenge() {
         <div className="live-actions">
           <button type="button" className="live-pause" onClick={() => setPaused((value) => !value)}>
             {paused ? <PlayIcon size={18} weight="fill" aria-hidden="true" /> : <PauseIcon size={18} weight="fill" aria-hidden="true" />}
-            {paused ? 'Continue' : 'Pause'}
+            {paused ? 'Resume' : 'Pause'}
           </button>
           <button type="button" className="live-finish" onClick={openFinish}>
             <FlagIcon size={18} weight="fill" aria-hidden="true" />

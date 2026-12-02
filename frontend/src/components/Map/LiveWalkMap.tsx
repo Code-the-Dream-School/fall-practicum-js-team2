@@ -1,5 +1,5 @@
 import type { Map as LeafletMap } from 'leaflet'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CircleMarker, MapContainer, Polyline, TileLayer, useMap } from 'react-leaflet'
 import type { LatLng } from '../../types/map'
 import { distanceMeters } from '../../utils/geoUtils'
@@ -69,6 +69,8 @@ export function LiveWalkMap({
     [plannedRoute],
   )
   const [path, setPath] = useState<LatLng[]>([])
+  const pausedRef = useRef(paused)
+  pausedRef.current = paused
   const fitPoints = useMemo(() => [...dashedRoute.flat(), ...path], [dashedRoute, path])
 
   useEffect(() => {
@@ -82,6 +84,7 @@ export function LiveWalkMap({
 
     const watchId = navigator.geolocation.watchPosition(
       (position) => {
+        if (pausedRef.current) return
         const point: LatLng = [position.coords.latitude, position.coords.longitude]
         setPath((current) => {
           const previous = current[current.length - 1]

@@ -131,11 +131,20 @@ describe('LiveWalkMap', () => {
     expect(map.fitBounds.mock.calls.at(-1)?.[0]).toEqual(fitted)
   })
 
-  it('stops watching while paused', () => {
+  it('stops watching while paused and ignores late GPS points', () => {
     const view = render(<LiveWalkMap paused={false} />)
     expect(geolocation.watchPosition).toHaveBeenCalledTimes(1)
+    const onPosition = geolocation.watchPosition.mock.calls[0]?.[0] as Success
+    act(() => {
+      onPosition(coords(47.6062, -122.3321))
+    })
 
     view.rerender(<LiveWalkMap paused />)
     expect(geolocation.clearWatch).toHaveBeenCalledWith(7)
+
+    act(() => {
+      onPosition(coords(47.6082, -122.3301))
+    })
+    expect(view.container.querySelector('[data-polyline][data-color="#ffc000"]')).toBeNull()
   })
 })
