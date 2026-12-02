@@ -8,6 +8,18 @@ const SEATTLE: LatLng = [47.6062, -122.3321]
 const ROUTE_COLOR = '#ffc000'
 const MIN_STEP_METERS = 2
 
+type LocationIssue = 'unsupported' | 'denied' | 'unavailable'
+
+function locationMessage(issue: LocationIssue) {
+  if (issue === 'unsupported') return "Location isn't supported in this browser."
+  if (issue === 'denied') return 'Allow location access to record your walk.'
+  return "Couldn't find your location. Try again."
+}
+
+function issueFromError(error: GeolocationPositionError): LocationIssue {
+  return error.code === error.PERMISSION_DENIED ? 'denied' : 'unavailable'
+}
+
 function fitRoute(map: LeafletMap, points: LatLng[]) {
   if (points.length >= 2) map.fitBounds(points, { padding: [36, 36] })
   else if (points.length === 1) map.setView(points[0], 16)
@@ -69,6 +81,8 @@ export function LiveWalkMap({
     [plannedRoute],
   )
   const [path, setPath] = useState<LatLng[]>([])
+  const [issue, setIssue] = useState<LocationIssue | null>(null)
+  const [retry, setRetry] = useState(0)
   const pausedRef = useRef(paused)
   pausedRef.current = paused
   const fitPoints = useMemo(() => [...dashedRoute.flat(), ...path], [dashedRoute, path])
@@ -80,11 +94,16 @@ export function LiveWalkMap({
   const here = path[path.length - 1]
 
   useEffect(() => {
-    if (paused || !navigator.geolocation) return
+    if (paused) return
+    if (!navigator.geolocation) {
+      setIssue('unsupported')
+      return
+    }
 
     const watchId = navigator.geolocation.watchPosition(
       (position) => {
         if (pausedRef.current) return
+        setIssue(null)
         const point: LatLng = [position.coords.latitude, position.coords.longitude]
         setPath((current) => {
           const previous = current[current.length - 1]
@@ -92,12 +111,15 @@ export function LiveWalkMap({
           return [...current, point]
         })
       },
-      () => undefined,
-      { enableHighAccuracy: true, maximumAge: 10000 },
+      (error) => {
+        if (pausedRef.current) return
+        setIssue(issueFromError(error))
+      },
+      { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 },
     )
 
     return () => navigator.geolocation.clearWatch(watchId)
-  }, [paused])
+  }, [paused, retry])
 
   return (
     <div className="live-map">
@@ -135,6 +157,22 @@ export function LiveWalkMap({
         <FitRoute points={fitPoints} />
         <MapControls points={fitPoints} />
       </MapContainer>
+      {issue ? (
+        <div className="live-location-alert" role="status">
+          <p>{locationMessage(issue)}</p>
+          {issue !== 'unsupported' ? (
+            <button
+              type="button"
+              onClick={() => {
+                setIssue(null)
+                setRetry((count) => count + 1)
+              }}
+            >
+              Try again
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   )
 }
