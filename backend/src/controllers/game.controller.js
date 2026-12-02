@@ -548,6 +548,77 @@ async function getGameByJoinCode(req, res, next) {
     }
 }
 
+async function setReady(req, res, next) {
+    try {
+        const gameId = Number(req.params.id);
+        const userId = Number(req.userId);
+        const { ready } = req.body;
+
+        const game = await prisma.game.findUnique({
+            where: { id: gameId },
+            include: {
+                participants: {
+                    orderBy: { id: "asc" },
+                    include: {
+                        user: {
+                            select: {
+                                id: true,
+                                name: true,
+                            },
+                        },
+                    },
+                },
+            },
+        });
+
+        if (!game) {
+            return res.status(404).json({
+                success: false,
+                message: "Game lobby not found",
+            });
+        }
+
+        if (game.status !== "ACTIVE") {
+            return res.status(400).json({
+                success: false,
+                message: "Cannot update readiness for a game that is no longer active",
+            });
+        }
+
+        const participant = game.participants.find(
+            (member) => member.userId === userId,
+        );
+        if (!participant) {
+            return res.status(403).json({
+                success: false,
+                message: "You must join this lobby before setting ready",
+            });
+        }
+
+        const host = game.participants[0];
+        if (host && host.userId === userId) {
+            return res.status(403).json({
+                success: false,
+                message: "The host is always ready",
+            });
+        }
+
+        await prisma.participant.update({
+            where: { id: participant.id },
+            data: { isReady: ready },
+        });
+        participant.isReady = ready;
+
+        return res.status(200).json({
+            success: true,
+            message: "Ready status updated",
+            data: formatLobbyGame(game),
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
 async function update(req, res, next) {
     try {
         const gameId = Number(req.params.id);
@@ -623,5 +694,6 @@ module.exports = {
     getDrawings,
     getVotes,
     getGameByJoinCode,
+    setReady,
     update,
 }

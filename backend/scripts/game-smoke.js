@@ -157,6 +157,31 @@ async function main() {
         body: { gameId: createdGameId },
       });
       check('POST /api/games/:id/join allows player 2 to join public game', joinRes.status === 200 || joinRes.status === 201, `got ${joinRes.status}`);
+
+      const hostReady = await call(`/api/games/${createdGameId}/ready`, {
+        method: 'PATCH',
+        token: hostToken,
+        body: { ready: true },
+      });
+      check(
+        'PATCH /api/games/:id/ready rejects the host (403)',
+        hostReady.status === 403,
+        `got ${hostReady.status}`,
+      );
+
+      const guestReady = await call(`/api/games/${createdGameId}/ready`, {
+        method: 'PATCH',
+        token: p2Token,
+        body: { ready: true },
+      });
+      const guest = Array.isArray(guestReady.data.data?.participants)
+        ? guestReady.data.data.participants.find((player) => player.isHost === false)
+        : null;
+      check(
+        'PATCH /api/games/:id/ready sets guest readiness (200)',
+        guestReady.status === 200 && guest?.isReady === true,
+        `got ${guestReady.status}`,
+      );
     }
 
     // Player 2 joins private game

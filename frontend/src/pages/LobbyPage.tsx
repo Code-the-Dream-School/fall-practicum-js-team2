@@ -18,6 +18,7 @@ import { BottomNav } from "../components/common/BottomNav";
 import { Button } from "../components/common/Button";
 import { PageHeader } from "../components/common/PageHeader";
 import { joinGame } from "../api/games/join";
+import { setLobbyReady } from "../api/games/ready";
 import { useLobbyPolling } from "../hooks/useLobbyPolling";
 import { AuthError, TOKEN_KEY } from "../lib/auth";
 import type { LobbyDetails, LobbyDialog } from "../types/lobby";
@@ -155,19 +156,39 @@ export function LobbyPage() {
     navigate("/challenges");
   }
 
-  function handleReady() {
+  async function handleReady() {
+    if (!you || you.host) return;
+    const nextReady = !you.ready;
     setLobby((current) =>
       current
         ? {
             ...current,
             players: current.players.map((player) =>
-              player.you ? { ...player, ready: !player.ready } : player,
+              player.you ? { ...player, ready: nextReady } : player,
             ),
           }
         : current,
     );
-    // Placeholder until PATCH /api/games/:id/ready exists.
-    console.info("[lobby placeholder] set ready", id);
+    try {
+      await setLobbyReady(id, nextReady);
+    } catch (error) {
+      setLobby((current) =>
+        current
+          ? {
+              ...current,
+              players: current.players.map((player) =>
+                player.you ? { ...player, ready: !nextReady } : player,
+              ),
+            }
+          : current,
+      );
+      if (error instanceof AuthError) {
+        localStorage.removeItem(TOKEN_KEY);
+        navigate("/login", { state: { from: `/challenges/${id}/lobby` } });
+        return;
+      }
+      showToast(error instanceof Error ? error.message : "Could not update ready status");
+    }
   }
 
   if (phase === "error") {
