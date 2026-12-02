@@ -22,8 +22,8 @@ export const VotingPage: React.FC = () => {
     const {id} = useParams<{ id: string}>();
     const navigate = useNavigate();
 
-    const [challengeTitle] = useState<string>('Weekend sketch walk');
-    const [promptWord] = useState<string>('Heart');
+    const [challengeTitle, setChallengeTitle] = useState<string>('Weekend sketch walk');
+    const [promptWord, setPromptWord] = useState<string>('Heart');
     const [selectedDrawingId, setSelectedDrawingId] = useState<number | string | null>(null);
     const [hasVoted, setHasVoted] = useState<boolean>(false);
     const [currentParticipantId] = useState<number>(10);
@@ -41,6 +41,26 @@ export const VotingPage: React.FC = () => {
     // checking if voting has started
     const isVotingOpen = drawingEndsAt.getTime() <= votingEndsAt.getTime();
 
+    // Fetch Live challenge title and prompt word
+    useEffect(() => {
+        const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
+        fetch(`${API_BASE}/api/games/${id ?? '1'}`)
+        .then ((res) => (res.ok ? res.json() : null ))
+        .then ((result) => {
+            if (result?.success && result?.data) {
+                if(result.data.lobbyName) {
+                    setChallengeTitle(result.data.lobbyName);
+                }
+                if (result.data.pictionaryWord) {
+                    setPromptWord(result.data.pictionaryWord);
+                }
+            }
+        })
+        .catch((err) => {
+            console.warn("Could not load challenge status, using fallback", err);
+        });
+    }, [id]);
+    
     // Live Timer
     useEffect(() => {
         const timer = setInterval(() => {
@@ -141,7 +161,7 @@ export const VotingPage: React.FC = () => {
 
     return (
         <div className="voting-page">
-            <BackLink pathDestination="/YourActivity" pathName="Your activity"/>
+            <BackLink pathDestination={`/challenges/${id ?? '1'}/activity`} pathName="Your activity"/>
         
         {/* challenge title and prompt */}
         <div className="voting-header">

@@ -7,10 +7,12 @@ import { ChallengesPage } from "./pages/ChallengesPage";
 
 import { VotingPage } from "./pages/VotingPage";
 import { LoginPage } from "./pages/Login";
+import { RegisterPage } from "./pages/Register";
 import { PlanRoute } from "./pages/PlanRoute";
 import { LeaderboardPage } from "./pages/LeaderboardPage";
 import { CreateChallengePage } from "./pages/CreateChallengePage";
-
+import { YourActivityPage } from "./pages/YourActivityPage";
+import { RoutePreviewPage } from "./pages/RoutePreviewPage";
 
 // Pages behind login sit inside this wrapper: with no saved token the
 // visitor is sent to /login instead of seeing the page. (An expired
@@ -37,6 +39,7 @@ function App() {
             </RequireAuth>
           }
         />
+        <Route path="/register" element={<RegisterPage />} />
         <Route path="/challenges" element={<ChallengesPage />} />
         <Route path="/plan-route" element={<PlanRoute />} />
         <Route path="/profile" element={""} />
@@ -44,8 +47,8 @@ function App() {
         <Route path="/challenges/join" element={""} />
         <Route path="/challenges/:id/vote" element={<VotingPage />} />
         <Route path="/challenges/:id/leaderboard" element={<LeaderboardPage />} />
-
-        
+        <Route path="/challenges/:id/activity" element={<YourActivityPage/>} />
+        <Route path="/challenges/:id/preview" element={<RoutePreviewPage />} />
 
       </Routes>
     </BrowserRouter>

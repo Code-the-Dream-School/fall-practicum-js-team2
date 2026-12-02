@@ -15,6 +15,7 @@ const MOCK_CHALLENGES: Challenge[] = [
     privacy: 'PRIVATE',
     difficulty: 'EASY',
     participantsCount: 5,
+    endDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(), //2 days left
     },
     {
     id: 2,
@@ -23,14 +24,16 @@ const MOCK_CHALLENGES: Challenge[] = [
     privacy: 'PUBLIC',
     difficulty: 'MEDIUM',
     participantsCount: 5,
+    endDate: new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString(), // 6 hours left
     },
     {
     id: 3,
     pictionaryWord: 'Swan',
-    status: 'ACTIVE',
+    status: 'CANCELLED',
     privacy: 'PRIVATE',
     difficulty: 'HARD',
     participantsCount: 4,
+    endDate: new Date(Date.now() - 1000).toISOString(), //Ended
     },
 ];
 
@@ -49,9 +52,15 @@ export const ChallengesPage: React.FC = () => {
             if (!res.ok) throw new Error('Failed to load challenges.');
             return res.json();
         })
-        .then((data: Challenge[]) => {
-            setChallenges(data);
-            setError(null);
+        // Extract array from result.data
+        .then((result) => {
+        if (result.success && Array.isArray(result.data)) {
+            setChallenges(result.data);}
+            else if (Array.isArray(result)) {
+                setChallenges(result); }
+                else { 
+                    throw new Error('Unexpected response format');}
+                    setError(null);
         })
         .catch((err) => {
             console.error(err);
@@ -64,13 +73,13 @@ export const ChallengesPage: React.FC = () => {
     }, []);
 
     const handleSelectChallenge = (id: number | string) => {
-        navigate(`/challenges/${id}/lobby`);
+        navigate('/plan-route', { state : {challengeId: id }});
     };
 
 return (
     <div className="challenges-page">
         <BackLink pathDestination='/challenges/join' pathName='Join a Challenge'/>
-        <PageHeader title="Active Challenges" subtitle="Pick a lobby and start drawing your route."/>
+        <PageHeader title="Challenges" subtitle="Pick a lobby and start drawing your route."/>
 
         {/* {challenge cards feed} */}
         <section className="challenges-feed">
