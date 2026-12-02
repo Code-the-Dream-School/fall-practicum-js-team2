@@ -1,4 +1,4 @@
-import React, {useState} from "react";//add useEffect when backend is ready
+import React, {useState, useEffect} from "react";//add useEffect when backend is ready
 import {useParams} from 'react-router-dom';
 import './Leaderboard.css';
 import { BackLink } from "../components/common/BackLink";
@@ -13,16 +13,26 @@ export interface LeaderboardEntry {
     votes: number;
     rank: number;
 }
+interface BackendVoteItem {
+    id: number;
+    user: {
+        name: string;
+    };
+    _count: {
+        received: number;
+    };
+}
+
 
 export const LeaderboardPage: React.FC = () => {
     const {id} = useParams<{ id: string }>();
 
-    const [challengeTitle] = useState<string>
+    const [challengeTitle, setChallengeTitle] = useState<string>
     ('Weekend sketch walk');
-    const [promptWord] = useState<string>('Heart');
+    const [promptWord, setPromptWord] = useState<string>('Heart');
 
     // Mock rankings for testing
-    const [participants] = useState<LeaderboardEntry[]>([ //add setParticipants when backend ready
+    const [participants, setParticipants] = useState<LeaderboardEntry[]>([ 
         {
             participantId: 10,
             participantName: 'Andrey',
@@ -55,18 +65,32 @@ export const LeaderboardPage: React.FC = () => {
         },      
     ]);
     // Backend useEffect 
-    /* useEffect(() => {
+    useEffect(() => {
+        const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
+        // fetch challenge title and prompt
+        fetch(`${API_BASE}/api/games/${id ?? '1'}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((result) => {
+            if (result?.success && result?.data) {
+                if (result.data.lobbyName)
+                    setChallengeTitle(result.data.lobbyName);
+                if(result.data.pictionaryWord)
+                    setPromptWord(result.data.pictionaryWord);
+            }
+        })
+        .catch(() => {});
+
+        // fetch leaderboard results form votes
         async function fetchLeaderboard() {
-            try { const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
-            const token = localStorage.getItem("vango_token");
+            try { const token = localStorage.getItem("vango_token");
             const response = await fetch(`${API_BASE}/api/games/${id ?? '1'}/votes`,
             { headers: { Authorization: `Bearer ${token}`, },});
             const result = await response.json();
 
-            if (result.success && Array.isArray(result.data)) {
+            if (result.success && Array.isArray(result.data) && result.data.length > 0) {
                 
             const mapped: 
-                LeaderboardEntry[] = result.data.map((item: any, index: number) => ({
+                LeaderboardEntry[] = result.data.map((item: BackendVoteItem, index: number) => ({
                     participantId: item.id, participantName: item.user.name, votes: item._count.received, rank: index + 1,
                 }));
             setParticipants(mapped);
@@ -78,7 +102,7 @@ export const LeaderboardPage: React.FC = () => {
         }
         fetchLeaderboard();
     }, [id]);
-    */
+
 
     // Obtaining top 3 participants for podium
     const firstPlace = participants.find((p) => p.rank === 1);
