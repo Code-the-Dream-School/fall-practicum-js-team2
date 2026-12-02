@@ -86,8 +86,11 @@ export function LiveWalkMap({
   const [issue, setIssue] = useState<LocationIssue | null>(null)
   const [retry, setRetry] = useState(0)
   const pausedRef = useRef(paused)
-  pausedRef.current = paused
   const fitPoints = useMemo(() => [...dashedRoute.flat(), ...path], [dashedRoute, path])
+
+  useEffect(() => {
+    pausedRef.current = paused
+  }, [paused])
 
   useEffect(() => {
     onPathChange?.(path)
@@ -95,12 +98,11 @@ export function LiveWalkMap({
   const center = fitPoints[0] ?? SEATTLE
   const here = path[path.length - 1]
 
+  const geoSupported = typeof navigator !== 'undefined' && Boolean(navigator.geolocation)
+  const shownIssue: LocationIssue | null = !geoSupported && !paused ? 'unsupported' : issue
+
   useEffect(() => {
-    if (paused) return
-    if (!navigator.geolocation) {
-      setIssue('unsupported')
-      return
-    }
+    if (paused || !navigator.geolocation) return
 
     const watchId = navigator.geolocation.watchPosition(
       (position) => {
@@ -159,10 +161,10 @@ export function LiveWalkMap({
         <FitRoute points={fitPoints} />
         <MapControls points={fitPoints} />
       </MapContainer>
-      {issue ? (
+      {shownIssue ? (
         <div className="live-location-alert" role="status">
-          <p>{locationMessage(issue)}</p>
-          {issue !== 'unsupported' ? (
+          <p>{locationMessage(shownIssue)}</p>
+          {shownIssue !== 'unsupported' ? (
             <button
               type="button"
               onClick={() => {

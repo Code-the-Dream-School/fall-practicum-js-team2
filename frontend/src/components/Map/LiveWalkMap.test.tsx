@@ -9,7 +9,7 @@ type Failure = (error: GeolocationPositionError) => void
 
 const { geolocation, map } = vi.hoisted(() => {
   const geolocation = {
-    watchPosition: vi.fn((_success: Success, _error?: Failure) => 7),
+    watchPosition: vi.fn(() => 7),
     clearWatch: vi.fn(),
   }
   const map = {

@@ -38,10 +38,10 @@ export function LiveChallenge() {
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const [recordedPath, setRecordedPath] = useState<LatLng[]>(stored?.recordedPath ?? [])
   const prompt = statePrompt || fetchedPrompt
-  const plannedRoute = useMemo(() => {
+  const [plannedRoute] = useState(() => {
     const incoming = plannedPolylines(state.strokes)
     return incoming.length > 0 ? incoming : stored?.plannedStrokes ?? []
-  }, [state.strokes, stored?.plannedStrokes])
+  })
   const elapsedMs = useElapsedTimer(!paused, stored?.elapsedMs ?? 0)
   const recordedKm = routeLengthKm(recordedPath.length >= 2 ? [recordedPath] : [])
   const plannedKm = routeLengthKm(plannedRoute)
