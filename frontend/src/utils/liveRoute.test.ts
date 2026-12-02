@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import { activityPath, formatDrawTitle, plannedPolylines } from './liveRoute'
+
+describe('formatDrawTitle', () => {
+  it('turns a prompt word into a draw title', () => {
+    expect(formatDrawTitle('HEART')).toBe('Draw a heart')
+    expect(formatDrawTitle(' octopus ')).toBe('Draw an octopus')
+  })
+
+  it('uses a generic title when the prompt is missing', () => {
+    expect(formatDrawTitle('  ')).toBe('Draw a route')
+  })
+})
+
+describe('activityPath', () => {
+  it('returns the activity screen for the challenge', () => {
+    expect(activityPath('42')).toBe('/challenges/42/activity')
+    expect(activityPath('')).toBe('/challenges')
+  })
+})
+
+describe('plannedPolylines', () => {
+  it('keeps each stroke as its own line', () => {
+    const lines = plannedPolylines([
+      [
+        [47.6, -122.33],
+        [47.61, -122.33],
+      ],
+      [[47.62, -122.34]],
+      [
+        [47.63, -122.35],
+        [47.64, -122.36],
+        [47.65, -122.37],
+      ],
+    ])
+
+    expect(lines).toEqual([
+      [
+        [47.6, -122.33],
+        [47.61, -122.33],
+      ],
+      [
+        [47.63, -122.35],
+        [47.64, -122.36],
+        [47.65, -122.37],
+      ],
+    ])
+  })
+})

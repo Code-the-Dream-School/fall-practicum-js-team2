@@ -345,6 +345,46 @@
   color: var(--color-text);
 }
 
+.live-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  align-items: end;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(6, 16, 32, 0.72);
+}
+
+.live-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(420px, 100%);
+  padding: 18px;
+  border-radius: 20px;
+  background: #0d2b4c;
+}
+
+.live-dialog h2,
+.live-dialog p {
+  margin: 0;
+}
+
+.live-dialog p {
+  color: var(--color-text-muted);
+}
+
+.live-discard {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: #e7eef5;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 @media (min-width: 480px) {
   .live-stage {
     align-items: flex-start;

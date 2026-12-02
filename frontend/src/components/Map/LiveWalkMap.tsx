@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import type { Map as LeafletMap } from 'leaflet'
+import { useEffect, useMemo, useState } from 'react'
 import { CircleMarker, MapContainer, Polyline, TileLayer, useMap } from 'react-leaflet'
+import type { LatLng } from '../../types/map'
 
-type LatLng = [number, number]
-
-const shape: LatLng[] = [
+const fallbackShape: LatLng[] = [
   [47.6062, -122.3321],
   [47.6072, -122.3321],
   [47.6072, -122.3306],
@@ -33,22 +33,27 @@ function colorForSegment(a: LatLng, b: LatLng) {
   return right > 0 ? '#e9c46a' : '#264653'
 }
 
-function FitShape() {
+function fitRoute(map: LeafletMap, points: LatLng[]) {
+  if (points.length >= 2) map.fitBounds(points, { padding: [36, 36] })
+  else if (points.length === 1) map.setView(points[0], 16)
+}
+
+function FitShape({ points }: { points: LatLng[] }) {
   const map = useMap()
 
   useEffect(() => {
     map.attributionControl.setPrefix('')
     const frame = requestAnimationFrame(() => {
       map.invalidateSize()
-      map.fitBounds(shape, { padding: [36, 36] })
+      fitRoute(map, points)
     })
     return () => cancelAnimationFrame(frame)
-  }, [map])
+  }, [map, points])
 
   return null
 }
 
-function MapControls() {
+function MapControls({ points }: { points: LatLng[] }) {
   const map = useMap()
 
   return (
@@ -65,7 +70,7 @@ function MapControls() {
         type="button"
         className="map-locate"
         aria-label="Center on the shape"
-        onClick={() => map.fitBounds(shape, { padding: [36, 36] })}
+        onClick={() => fitRoute(map, points)}
       >
         <span className="map-locate-icon" aria-hidden="true" />
       </button>
@@ -75,9 +80,15 @@ function MapControls() {
 
 type LiveWalkMapProps = {
   paused?: boolean
+  plannedRoute?: LatLng[][]
 }
 
-export function LiveWalkMap({ paused = false }: LiveWalkMapProps) {
+export function LiveWalkMap({ paused = false, plannedRoute = [] }: LiveWalkMapProps) {
+  const dashedRoute = useMemo(() => {
+    const lines = plannedRoute.filter((stroke) => stroke.length >= 2)
+    return lines.length > 0 ? lines : [fallbackShape]
+  }, [plannedRoute])
+  const routePoints = useMemo(() => dashedRoute.flat(), [dashedRoute])
   const [path, setPath] = useState<LatLng[]>([])
 
   useEffect(() => {
@@ -100,7 +111,7 @@ export function LiveWalkMap({ paused = false }: LiveWalkMapProps) {
   return (
     <div className="live-map">
       <MapContainer
-        center={shape[0]}
+        center={routePoints[0]}
         zoom={16}
         zoomControl={false}
         attributionControl
@@ -110,7 +121,13 @@ export function LiveWalkMap({ paused = false }: LiveWalkMapProps) {
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <Polyline positions={shape} pathOptions={{ color: '#e7eef5', weight: 4, dashArray: '6 8' }} />
+        {dashedRoute.map((line, index) => (
+          <Polyline
+            key={index}
+            positions={line}
+            pathOptions={{ color: '#e7eef5', weight: 4, dashArray: '6 8' }}
+          />
+        ))}
         {path.slice(1).map((point, index) => (
           <Polyline
             key={index}
@@ -119,8 +136,8 @@ export function LiveWalkMap({ paused = false }: LiveWalkMapProps) {
           />
         ))}
         {path.length > 0 && <CircleMarker center={path[path.length - 1]} radius={8} />}
-        <FitShape />
-        <MapControls />
+        <FitShape points={routePoints} />
+        <MapControls points={routePoints} />
       </MapContainer>
       <div className="map-players">
         <div className="map-avatars" aria-hidden="true">
