@@ -5,6 +5,7 @@ import {BackLink} from "../components/common/BackLink";
 import {PageHeader} from "../components/common/PageHeader";
 import {Button} from "../components/common/Button";
 import {BottomNav} from "../components/common/BottomNav";
+import type { SavedActivity } from "../utils/liveRoute";
 import featuredHeartRoute from "../assets/featured-heart-route.png";
 
 export const YourActivityPage: React.FC = () => {
@@ -13,11 +14,7 @@ export const YourActivityPage: React.FC = () => {
     const location = useLocation();
 
 
-const state = location.state as {
-    routeImage?: string;
-    distance?: string;
-    duration?: string;
-} | undefined;
+const state = location.state as (SavedActivity & { routeImage?: string }) | undefined;
 
 const passedImage = state?.routeImage;
 

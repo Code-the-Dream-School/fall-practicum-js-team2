@@ -1,5 +1,5 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { LatLng } from '../types/map'
 import { routeLengthKm } from '../utils/geoUtils'
@@ -75,13 +75,32 @@ const strokes: LatLng[][] = [
   ],
 ]
 
+function ActivityScreen() {
+  const saved = useLocation().state as {
+    distance?: string
+    duration?: string
+    recordedPath?: LatLng[]
+    plannedStrokes?: LatLng[][]
+  } | null
+
+  return (
+    <>
+      <h1>Activity 42</h1>
+      <p>saved distance {saved?.distance ?? 'none'}</p>
+      <p>saved duration {saved?.duration ?? 'none'}</p>
+      <p>saved points {saved?.recordedPath?.length ?? 0}</p>
+      <p>saved planned {saved?.plannedStrokes?.length ?? 0}</p>
+    </>
+  )
+}
+
 function renderLive(entry: { pathname: string; state?: { prompt?: string; strokes?: LatLng[][] } }) {
   return render(
     <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route path="/challenges/:id/in-game" element={<LiveChallenge />} />
         <Route path="/challenge-map" element={<LiveChallenge />} />
-        <Route path="/challenges/:id/activity" element={<h1>Activity 42</h1>} />
+        <Route path="/challenges/:id/activity" element={<ActivityScreen />} />
         <Route path="/challenges" element={<h1>Challenges</h1>} />
       </Routes>
     </MemoryRouter>,
@@ -119,17 +138,50 @@ describe('LiveChallenge', () => {
     expect(fetchLobby).toHaveBeenCalledWith('42')
   })
 
-  it('saves and discards back to the activity screen for this challenge', async () => {
+  it('pauses on Finish, saves the recorded walk, and resumes without leaving', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+
     renderLive({
       pathname: '/challenges/42/in-game',
       state: { prompt: 'HEART', strokes },
     })
 
+    act(() => {
+      vi.advanceTimersByTime(2000)
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'emit path' }))
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }))
-    expect(screen.getAllByRole('button', { name: 'Resume' })).toHaveLength(2)
+
+    expect(screen.getByRole('heading', { name: 'Finish activity?' })).toBeTruthy()
+    expect(screen.getByText('PAUSE')).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Resume' })[0]).toHaveProperty('disabled', true)
+    act(() => {
+      vi.advanceTimersByTime(5000)
+    })
+    expect(screen.getByText('00:02')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'emit path' }))
+    expect(
+      screen.getByText(
+        (_, node) =>
+          node?.tagName === 'STRONG' &&
+          node.textContent === `${formatKm(routeLengthKm([nextWalk.first]))} / ${formatKm(routeLengthKm(strokes))} km`,
+      ),
+    ).toBeTruthy()
+
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Resume' }))
+    expect(screen.queryByRole('heading', { name: 'Finish activity?' })).toBeNull()
+    expect(screen.getByText('REC')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Pause' })).toHaveProperty('disabled', false)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save activity' }))
 
-    expect(await screen.findByRole('heading', { name: 'Activity 42' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Activity 42' })).toBeTruthy()
+    expect(screen.getByText(`saved distance ${formatKm(routeLengthKm([nextWalk.first]))} km`)).toBeTruthy()
+    expect(screen.getByText('saved duration 00:02')).toBeTruthy()
+    expect(screen.getByText('saved points 2')).toBeTruthy()
+    expect(screen.getByText('saved planned 2')).toBeTruthy()
   })
 
   it('ticks elapsed time until pause and shows live km against the planned route', () => {
@@ -189,7 +241,7 @@ describe('LiveChallenge', () => {
 
   })
 
-  it('discards the recording and returns to activity', async () => {
+  it('asks to confirm discard, then clears the session', async () => {
     renderLive({
       pathname: '/challenges/42/in-game',
       state: { prompt: 'HEART' },
@@ -197,10 +249,18 @@ describe('LiveChallenge', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Finish' }))
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+    expect(screen.getByRole('heading', { name: 'Discard this activity?' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('heading', { name: 'Finish activity?' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Activity 42' })).toBeTruthy()
     })
+    expect(screen.getByText('saved distance none')).toBeTruthy()
+    expect(screen.getByText('saved points 0')).toBeTruthy()
   })
 })

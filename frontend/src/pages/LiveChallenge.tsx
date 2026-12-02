@@ -13,6 +13,7 @@ import {
   formatElapsed,
   formatKm,
   plannedPolylines,
+  type SavedActivity,
 } from '../utils/liveRoute'
 import './LiveChallenge.css'
 
@@ -57,9 +58,16 @@ export function LiveChallenge() {
   }, [gameId, statePrompt])
 
   const saveActivity = () => {
-    navigate(destination, {
-      state: { prompt, plannedStrokes: plannedRoute },
-    })
+    const saved: SavedActivity = {
+      prompt,
+      plannedStrokes: plannedRoute,
+      recordedPath,
+      distanceKm: recordedKm,
+      elapsedMs,
+      distance: `${formatKm(recordedKm)} km`,
+      duration: formatElapsed(elapsedMs),
+    }
+    navigate(destination, { replace: true, state: saved })
   }
 
   const discardActivity = () => {
@@ -144,7 +152,12 @@ export function LiveChallenge() {
         </div>
 
         <div className="live-actions">
-          <button type="button" className="live-pause" onClick={() => setPaused((value) => !value)}>
+          <button
+            type="button"
+            className="live-pause"
+            disabled={finishOpen}
+            onClick={() => setPaused((value) => !value)}
+          >
             {paused ? <PlayIcon size={18} weight="fill" aria-hidden="true" /> : <PauseIcon size={18} weight="fill" aria-hidden="true" />}
             {paused ? 'Resume' : 'Pause'}
           </button>

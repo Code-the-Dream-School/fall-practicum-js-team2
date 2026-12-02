@@ -1,5 +1,15 @@
 import type { LatLng } from '../types/map'
 
+export type SavedActivity = {
+  prompt?: string
+  plannedStrokes?: LatLng[][]
+  recordedPath?: LatLng[]
+  distanceKm?: number
+  elapsedMs?: number
+  distance?: string
+  duration?: string
+}
+
 export function activityPath(gameId: string) {
   return gameId ? `/challenges/${gameId}/activity` : '/challenges'
 }
