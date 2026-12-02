@@ -68,19 +68,21 @@ function MapControls({ points }: { points: LatLng[] }) {
 type LiveWalkMapProps = {
   paused?: boolean
   plannedRoute?: LatLng[][]
+  initialPath?: LatLng[]
   onPathChange?: (path: LatLng[]) => void
 }
 
 export function LiveWalkMap({
   paused = false,
   plannedRoute = [],
+  initialPath = [],
   onPathChange,
 }: LiveWalkMapProps) {
   const dashedRoute = useMemo(
     () => plannedRoute.filter((stroke) => stroke.length >= 2),
     [plannedRoute],
   )
-  const [path, setPath] = useState<LatLng[]>([])
+  const [path, setPath] = useState<LatLng[]>(initialPath)
   const [issue, setIssue] = useState<LocationIssue | null>(null)
   const [retry, setRetry] = useState(0)
   const pausedRef = useRef(paused)

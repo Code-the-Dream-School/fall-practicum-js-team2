@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { LatLng } from '../types/map'
 import { routeLengthKm } from '../utils/geoUtils'
+import { loadLiveSession, saveLiveSession } from '../utils/liveSession'
 import { formatKm } from '../utils/liveRoute'
 import { LiveChallenge } from './LiveChallenge'
 
@@ -111,6 +112,7 @@ afterEach(() => {
   cleanup()
   fetchLobby.mockReset()
   nextWalk.reset()
+  sessionStorage.clear()
   vi.useRealTimers()
 })
 
@@ -127,6 +129,33 @@ describe('LiveChallenge', () => {
     )
     expect(screen.getByText('planned lines 2')).toBeTruthy()
     expect(fetchLobby).not.toHaveBeenCalled()
+  })
+
+  it('restores an in-progress session and keeps Activity as the back destination', () => {
+    saveLiveSession('42', {
+      recordedPath: nextWalk.first,
+      elapsedMs: 5000,
+      paused: true,
+      plannedStrokes: strokes,
+      prompt: 'HEART',
+    })
+
+    renderLive({ pathname: '/challenges/42/in-game' })
+
+    expect(screen.getByRole('heading', { name: 'Draw a heart' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Activity' }).getAttribute('href')).toBe(
+      '/challenges/42/activity',
+    )
+    expect(screen.getByText('PAUSE')).toBeTruthy()
+    expect(screen.getByText('00:05')).toBeTruthy()
+    expect(screen.getByText('planned lines 2')).toBeTruthy()
+    expect(
+      screen.getByText(
+        (_, node) =>
+          node?.tagName === 'STRONG' &&
+          node.textContent === `${formatKm(routeLengthKm([nextWalk.first]))} / ${formatKm(routeLengthKm(strokes))} km`,
+      ),
+    ).toBeTruthy()
   })
 
   it('loads the prompt from the challenge when navigation state is missing', async () => {
@@ -182,6 +211,7 @@ describe('LiveChallenge', () => {
     expect(screen.getByText('saved duration 00:02')).toBeTruthy()
     expect(screen.getByText('saved points 2')).toBeTruthy()
     expect(screen.getByText('saved planned 2')).toBeTruthy()
+    expect(loadLiveSession('42')).toBeNull()
   })
 
   it('ticks elapsed time until pause and shows live km against the planned route', () => {
@@ -262,5 +292,6 @@ describe('LiveChallenge', () => {
     })
     expect(screen.getByText('saved distance none')).toBeTruthy()
     expect(screen.getByText('saved points 0')).toBeTruthy()
+    expect(loadLiveSession('42')).toBeNull()
   })
 })

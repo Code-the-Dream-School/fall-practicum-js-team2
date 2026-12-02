@@ -5,6 +5,7 @@ import {BackLink} from "../components/common/BackLink";
 import {PageHeader} from "../components/common/PageHeader";
 import {Button} from "../components/common/Button";
 import {BottomNav} from "../components/common/BottomNav";
+import { loadLiveSession } from "../utils/liveSession";
 import type { SavedActivity } from "../utils/liveRoute";
 import featuredHeartRoute from "../assets/featured-heart-route.png";
 
@@ -178,7 +179,12 @@ return (
         </section>
 
         {/* Action Buttons */}
-        <section className="activity-actions" aria-label="Activity Actions">           
+        <section className="activity-actions" aria-label="Activity Actions">
+            {id && loadLiveSession(id) ? (
+                <Button className="btn-preview-entry" onClick={() => navigate(`/challenges/${id}/in-game`)}>
+                    Resume walk
+                </Button>
+            ) : null}
             <Button className="btn-preview-entry" onClick={handlePreview}>Preview your entry</Button>
             <Button className="btn-keep-private" onClick={handleKeepPrivate}>Keep private</Button>
             <Button variant="primary" className="btn-submit-vote" onClick={handleSubmitForVote}>Submit challenge for vote</Button>

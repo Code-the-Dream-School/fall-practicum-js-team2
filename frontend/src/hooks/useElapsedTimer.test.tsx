@@ -2,8 +2,8 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useElapsedTimer } from './useElapsedTimer'
 
-function Probe({ running }: { running: boolean }) {
-  const elapsedMs = useElapsedTimer(running)
+function Probe({ running, initialMs = 0 }: { running: boolean; initialMs?: number }) {
+  const elapsedMs = useElapsedTimer(running, initialMs)
   return <p>{elapsedMs}</p>
 }
 
@@ -38,5 +38,10 @@ describe('useElapsedTimer', () => {
       vi.advanceTimersByTime(1000)
     })
     expect(screen.getByText('3000')).toBeTruthy()
+  })
+
+  it('starts from a restored elapsed time', () => {
+    render(<Probe running={false} initialMs={5000} />)
+    expect(screen.getByText('5000')).toBeTruthy()
   })
 })

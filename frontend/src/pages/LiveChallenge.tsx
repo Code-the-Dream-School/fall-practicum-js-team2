@@ -7,6 +7,7 @@ import { LiveWalkMap } from '../components/Map/LiveWalkMap'
 import { useElapsedTimer } from '../hooks/useElapsedTimer'
 import type { LatLng } from '../types/map'
 import { routeLengthKm } from '../utils/geoUtils'
+import { clearLiveSession, loadLiveSession, saveLiveSession } from '../utils/liveSession'
 import {
   activityPath,
   formatDrawTitle,
@@ -29,21 +30,25 @@ export function LiveChallenge() {
   const navigate = useNavigate()
   const state = (location.state as LiveLocationState | null) ?? {}
   const gameId = id ?? searchParams.get('gameId') ?? ''
+  const stored = useMemo(() => loadLiveSession(gameId), [gameId])
   const statePrompt = typeof state.prompt === 'string' ? state.prompt : ''
-  const [fetchedPrompt, setFetchedPrompt] = useState('')
-  const [paused, setPaused] = useState(false)
+  const [fetchedPrompt, setFetchedPrompt] = useState(stored?.prompt ?? '')
+  const [paused, setPaused] = useState(stored?.paused ?? false)
   const [finishOpen, setFinishOpen] = useState(false)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
-  const [recordedPath, setRecordedPath] = useState<LatLng[]>([])
+  const [recordedPath, setRecordedPath] = useState<LatLng[]>(stored?.recordedPath ?? [])
   const prompt = statePrompt || fetchedPrompt
-  const plannedRoute = useMemo(() => plannedPolylines(state.strokes), [state.strokes])
-  const elapsedMs = useElapsedTimer(!paused)
+  const plannedRoute = useMemo(() => {
+    const incoming = plannedPolylines(state.strokes)
+    return incoming.length > 0 ? incoming : stored?.plannedStrokes ?? []
+  }, [state.strokes, stored?.plannedStrokes])
+  const elapsedMs = useElapsedTimer(!paused, stored?.elapsedMs ?? 0)
   const recordedKm = routeLengthKm(recordedPath.length >= 2 ? [recordedPath] : [])
   const plannedKm = routeLengthKm(plannedRoute)
   const destination = activityPath(gameId)
 
   useEffect(() => {
-    if (!gameId || statePrompt) return
+    if (!gameId || prompt) return
 
     let active = true
     fetchLobby(gameId)
@@ -55,7 +60,17 @@ export function LiveChallenge() {
     return () => {
       active = false
     }
-  }, [gameId, statePrompt])
+  }, [gameId, prompt])
+
+  useEffect(() => {
+    saveLiveSession(gameId, {
+      recordedPath,
+      elapsedMs,
+      paused,
+      plannedStrokes: plannedRoute,
+      prompt,
+    })
+  }, [elapsedMs, gameId, paused, plannedRoute, prompt, recordedPath])
 
   const saveActivity = () => {
     const saved: SavedActivity = {
@@ -67,10 +82,12 @@ export function LiveChallenge() {
       distance: `${formatKm(recordedKm)} km`,
       duration: formatElapsed(elapsedMs),
     }
+    clearLiveSession(gameId)
     navigate(destination, { replace: true, state: saved })
   }
 
   const discardActivity = () => {
+    clearLiveSession(gameId)
     navigate(destination, { replace: true })
   }
 
@@ -109,6 +126,7 @@ export function LiveChallenge() {
         <LiveWalkMap
           paused={paused}
           plannedRoute={plannedRoute}
+          initialPath={recordedPath}
           onPathChange={(path) => {
             if (!paused) setRecordedPath(path)
           }}

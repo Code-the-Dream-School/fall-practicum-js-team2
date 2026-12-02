@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 
-export function useElapsedTimer(running: boolean) {
-  const [elapsedMs, setElapsedMs] = useState(0)
-  const frozenMs = useRef(0)
+export function useElapsedTimer(running: boolean, initialMs = 0) {
+  const [elapsedMs, setElapsedMs] = useState(initialMs)
+  const frozenMs = useRef(initialMs)
   const startedAt = useRef<number | null>(null)
 
   useEffect(() => {
