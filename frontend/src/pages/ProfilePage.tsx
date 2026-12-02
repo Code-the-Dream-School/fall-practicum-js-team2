@@ -14,6 +14,17 @@ interface ProfileRouteItem {
     imageUrl: string;
     visibility: "PUBLIC" | "PRIVATE";
 }
+interface BackendProfileRoute {
+    id: number;
+    promptName: string;
+    imageUrl?: string;
+    visibility: "PUBLIC" | "PRIVATE";
+}
+const PROMPT_IMAGES: Record<string, string> = {
+    heart: featuredHeartRoute,
+    star: starRoute,
+    swan: swanRoute,
+};
 
 interface UserAwards {
     firstPlace: number;
@@ -61,10 +72,10 @@ export const ProfilePage: React.FC = () => {
     const [userEmail, setUserEmail] = useState<string>("alex.rivera@vango.app");
 
     // Stats, routes, and awards (mock defaults)
-    const [routesCompleted] = useState<number>(4);
-    const [totalDistance] = useState<string>("42.8 mi");
-    const [userRoutes] = useState<ProfileRouteItem[]>(MOCK_ROUTES);
-    const [awards] = useState<UserAwards>({
+    const [routesCompleted, setRoutesCompleted] = useState<number>(4);
+    const [totalDistance, setTotalDistance] = useState<string>("42.8 mi");
+    const [userRoutes, setUserRoutes] = useState<ProfileRouteItem[]>(MOCK_ROUTES);
+    const [awards, setAwards] = useState<UserAwards>({
         firstPlace: 1,
         secondPlace: 3,
         thirdPlace: 0,
@@ -101,27 +112,44 @@ export const ProfilePage: React.FC = () => {
             console.warn("Could not load user profile:", err);
         });
         // Backend Skeleton for user routes, stats, and awards: 
-        /* async function fetchProfileStats() {
+        async function fetchProfileStats() {
             try {
                 const response = await fetch (`${API_BASE}/api/users/profile`, {
                     headers: {
                         Authorization: `Bearer ${token}`
                     },
                 });
+
+                if (!response.ok) return;
+
                 const result = await response.json();
                 if (result.success && result.data) {
-                    setRoutesCompleted(result.data.routesCompleted);
-                    setTotalDistance(`${result.data.totalDistance} mi`);
+                    setRoutesCompleted(result.data.routesCompleted ?? 0);
+                    setTotalDistance(`${result.data.totalDistance ?? 0} mi`);
 
-                    setUserRoutes(result.data.routes);
-                    setAwards(result.data.awards);
+                    setAwards(
+                        result.data.awards ?? {
+                            firstPlace: 0,
+                            secondPlace: 0,
+                            thirdPlace: 0,
+                        }
+                    );
+                    const mappedRoutes: ProfileRouteItem[] = (
+                    result.data.routes ?? []).map((route: BackendProfileRoute) => ({
+                        id: route.id,
+                        promptName: route.promptName,
+                        visibility: route.visibility,
+                        imageUrl: route.imageUrl || PROMPT_IMAGES[route.promptName.toLowerCase()] ||
+                        featuredHeartRoute,
+                    }));
+                    setUserRoutes(mappedRoutes);
                 }
             } catch (error) {
                 console.error("Error fetching profile stats:", error);
             }
         }
         fetchProfileStats();
-        */
+        
     }, []);
 
     const handleStartEdit = () => {
@@ -257,6 +285,10 @@ export const ProfilePage: React.FC = () => {
             {/* Route Image Gallery */}
             <section className="profile-section" aria-label="Route Gallery">
                 <h2 className="profile-section-title">Your Routes</h2>
+                {userRoutes.length === 0 ? (
+                    <p className="profile-empty-routes">No routes completed yet. Join a challenge to draw your first route!</p>
+                ) : (
+
                 <div className="profile-routes-grid">
                     {userRoutes.map((route) => (
                         <article key={route.id}
@@ -273,6 +305,7 @@ export const ProfilePage: React.FC = () => {
                         </article>
                     ))}
                 </div>
+                )}
             </section>
 
             {/* Award Gallery (Gold, Silver, Copper Coins) */}

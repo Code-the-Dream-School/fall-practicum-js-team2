@@ -324,3 +324,13 @@
     font-weight: 600;
     text-align: center;
 }
+.profile-empty-routes {
+    margin: 0;
+    padding: 1.5rem 1rem;
+    background-color: var(--color-surface);
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-card);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+    text-align: center;
+}
