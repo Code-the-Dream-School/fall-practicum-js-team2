@@ -6,6 +6,9 @@ import { ChallengesPage } from "./pages/ChallengesPage";
 
 import { VotingPage } from "./pages/VotingPage";
 import { LoginPage } from "./pages/Login";
+import { ForgotPasswordPage } from "./pages/ForgotPassword";
+import { ResetPasswordPage } from "./pages/ResetPassword";
+import { RegisterPage } from "./pages/Register";
 import { PlanRoute } from "./pages/PlanRoute";
 import { LeaderboardPage } from "./pages/LeaderboardPage";
 import { CreateChallengePage } from "./pages/CreateChallengePage";
@@ -21,7 +24,17 @@ function App() {
       <Routes>
         <Route path="/" element={<HomeLandingPage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/home" element={<HomeDashboard />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route
+          path="/home"
+          element={
+            <RequireAuth>
+              <HomeDashboard />
+            </RequireAuth>
+          }
+        />
+        <Route path="/register" element={<RegisterPage />} />
         <Route path="/challenges" element={<ChallengesPage />} />
         <Route path="/plan-route" element={<PlanRoute />} />
         <Route path="/challenge-map" element={<Navigate to="/challenges" replace />} />
