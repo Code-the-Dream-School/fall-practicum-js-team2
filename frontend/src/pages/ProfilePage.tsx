@@ -64,9 +64,9 @@ export const ProfilePage: React.FC = () => {
     const[totalDistance] = useState<string>("42.8 mi");
     const [userRoutes] = useState<ProfileRouteItem[]>(MOCK_ROUTES);
     const [awards] = useState<UserAwards>({
-        firstPlace: 3,
-        secondPlace: 5,
-        thirdPlace: 2,
+        firstPlace: 1,
+        secondPlace: 3,
+        thirdPlace: 0,
     });
 
     // Fetch logged-in user's name and email from backend
