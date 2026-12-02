@@ -56,15 +56,24 @@ function MapControls({ points }: { points: LatLng[] }) {
 type LiveWalkMapProps = {
   paused?: boolean
   plannedRoute?: LatLng[][]
+  onPathChange?: (path: LatLng[]) => void
 }
 
-export function LiveWalkMap({ paused = false, plannedRoute = [] }: LiveWalkMapProps) {
+export function LiveWalkMap({
+  paused = false,
+  plannedRoute = [],
+  onPathChange,
+}: LiveWalkMapProps) {
   const dashedRoute = useMemo(
     () => plannedRoute.filter((stroke) => stroke.length >= 2),
     [plannedRoute],
   )
   const [path, setPath] = useState<LatLng[]>([])
   const fitPoints = useMemo(() => [...dashedRoute.flat(), ...path], [dashedRoute, path])
+
+  useEffect(() => {
+    onPathChange?.(path)
+  }, [onPathChange, path])
   const center = fitPoints[0] ?? SEATTLE
   const here = path[path.length - 1]
 

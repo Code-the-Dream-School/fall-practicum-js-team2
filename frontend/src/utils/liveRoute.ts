@@ -4,6 +4,17 @@ export function activityPath(gameId: string) {
   return gameId ? `/challenges/${gameId}/activity` : '/challenges'
 }
 
+export function formatElapsed(ms: number) {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000))
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+}
+
+export function formatKm(kilometers: number) {
+  return kilometers.toFixed(1)
+}
+
 export function formatDrawTitle(prompt: string) {
   const word = prompt.trim().toLowerCase()
   if (!word) return 'Draw a route'

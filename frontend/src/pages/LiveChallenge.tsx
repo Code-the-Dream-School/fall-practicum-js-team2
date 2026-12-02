@@ -4,7 +4,16 @@ import { ClockIcon, FlagIcon, PauseIcon, PlayIcon } from '@phosphor-icons/react'
 import { fetchLobby } from '../api/games/lobby'
 import { BackLink } from '../components/common/BackLink'
 import { LiveWalkMap } from '../components/Map/LiveWalkMap'
-import { activityPath, formatDrawTitle, plannedPolylines } from '../utils/liveRoute'
+import { useElapsedTimer } from '../hooks/useElapsedTimer'
+import type { LatLng } from '../types/map'
+import { routeLengthKm } from '../utils/geoUtils'
+import {
+  activityPath,
+  formatDrawTitle,
+  formatElapsed,
+  formatKm,
+  plannedPolylines,
+} from '../utils/liveRoute'
 import './LiveChallenge.css'
 
 type LiveLocationState = {
@@ -24,8 +33,12 @@ export function LiveChallenge() {
   const [paused, setPaused] = useState(false)
   const [finishOpen, setFinishOpen] = useState(false)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
+  const [recordedPath, setRecordedPath] = useState<LatLng[]>([])
   const prompt = statePrompt || fetchedPrompt
   const plannedRoute = useMemo(() => plannedPolylines(state.strokes), [state.strokes])
+  const elapsedMs = useElapsedTimer(!paused)
+  const recordedKm = routeLengthKm(recordedPath.length >= 2 ? [recordedPath] : [])
+  const plannedKm = routeLengthKm(plannedRoute)
   const destination = activityPath(gameId)
 
   useEffect(() => {
@@ -85,7 +98,7 @@ export function LiveChallenge() {
           </div>
         </header>
 
-        <LiveWalkMap paused={paused} plannedRoute={plannedRoute} />
+        <LiveWalkMap paused={paused} plannedRoute={plannedRoute} onPathChange={setRecordedPath} />
 
         <p className="live-legend">
           <span>Gold:</span> recorded route · Dashed: planned route
@@ -93,12 +106,17 @@ export function LiveChallenge() {
 
         <div className="live-stats">
           <article className="live-stat">
-            <strong>18:42</strong>
+            <strong>{formatElapsed(elapsedMs)}</strong>
             <span>elapsed</span>
           </article>
           <article className="live-stat">
             <strong>
-              1.3<span className="live-stat-rest"> / 2.4 km</span>
+              {formatKm(recordedKm)}
+              {plannedKm > 0 ? (
+                <span className="live-stat-rest"> / {formatKm(plannedKm)} km</span>
+              ) : (
+                <span className="live-stat-rest"> km</span>
+              )}
             </strong>
             <span>distance</span>
           </article>

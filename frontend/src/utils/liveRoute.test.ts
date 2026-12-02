@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activityPath, formatDrawTitle, plannedPolylines } from './liveRoute'
+import { activityPath, formatDrawTitle, formatElapsed, formatKm, plannedPolylines } from './liveRoute'
 
 describe('formatDrawTitle', () => {
   it('turns a prompt word into a draw title', () => {
@@ -9,6 +9,19 @@ describe('formatDrawTitle', () => {
 
   it('uses a generic title when the prompt is missing', () => {
     expect(formatDrawTitle('  ')).toBe('Draw a route')
+  })
+})
+
+describe('formatElapsed', () => {
+  it('formats elapsed milliseconds as mm:ss', () => {
+    expect(formatElapsed(0)).toBe('00:00')
+    expect(formatElapsed(182_000)).toBe('03:02')
+  })
+})
+
+describe('formatKm', () => {
+  it('keeps one decimal place', () => {
+    expect(formatKm(1.34)).toBe('1.3')
   })
 })
 

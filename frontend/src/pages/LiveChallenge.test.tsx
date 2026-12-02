@@ -1,7 +1,9 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { LatLng } from '../types/map'
+import { routeLengthKm } from '../utils/geoUtils'
+import { formatKm } from '../utils/liveRoute'
 import { LiveChallenge } from './LiveChallenge'
 
 const fetchLobby = vi.hoisted(() => vi.fn())
@@ -24,8 +26,27 @@ vi.mock('../components/common/BackLink', async () => {
 })
 
 vi.mock('../components/Map/LiveWalkMap', () => ({
-  LiveWalkMap: ({ plannedRoute = [] }: { plannedRoute?: LatLng[][] }) => (
-    <p>planned lines {plannedRoute.length}</p>
+  LiveWalkMap: ({
+    plannedRoute = [],
+    onPathChange,
+  }: {
+    plannedRoute?: LatLng[][]
+    onPathChange?: (path: LatLng[]) => void
+  }) => (
+    <>
+      <p>planned lines {plannedRoute.length}</p>
+      <button
+        type="button"
+        onClick={() =>
+          onPathChange?.([
+            [47.6, -122.33],
+            [47.61, -122.33],
+          ])
+        }
+      >
+        emit path
+      </button>
+    </>
   ),
 }))
 
@@ -56,6 +77,7 @@ function renderLive(entry: { pathname: string; state?: { prompt?: string; stroke
 afterEach(() => {
   cleanup()
   fetchLobby.mockReset()
+  vi.useRealTimers()
 })
 
 describe('LiveChallenge', () => {
@@ -92,6 +114,55 @@ describe('LiveChallenge', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save activity' }))
 
     expect(await screen.findByRole('heading', { name: 'Activity 42' })).toBeTruthy()
+  })
+
+  it('ticks elapsed time until pause and shows live km against the planned route', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
+
+    renderLive({
+      pathname: '/challenges/42/in-game',
+      state: { prompt: 'HEART', strokes },
+    })
+
+    const plannedLabel = formatKm(routeLengthKm(strokes))
+    expect(screen.getByText('00:00')).toBeTruthy()
+    expect(
+      screen.getByText((_, node) => node?.tagName === 'STRONG' && node.textContent === `0.0 / ${plannedLabel} km`),
+    ).toBeTruthy()
+
+    act(() => {
+      vi.advanceTimersByTime(2000)
+    })
+    expect(screen.getByText('00:02')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    act(() => {
+      vi.advanceTimersByTime(5000)
+    })
+    expect(screen.getByText('00:02')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    act(() => {
+      vi.advanceTimersByTime(1000)
+    })
+    expect(screen.getByText('00:03')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'emit path' }))
+    const walked = formatKm(
+      routeLengthKm([
+        [
+          [47.6, -122.33],
+          [47.61, -122.33],
+        ],
+      ]),
+    )
+    expect(
+      screen.getByText(
+        (_, node) => node?.tagName === 'STRONG' && node.textContent === `${walked} / ${plannedLabel} km`,
+      ),
+    ).toBeTruthy()
+
   })
 
   it('discards the recording and returns to activity', async () => {
