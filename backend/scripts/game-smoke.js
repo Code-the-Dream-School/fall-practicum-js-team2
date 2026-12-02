@@ -67,6 +67,11 @@ async function main() {
     const p2Token = p2Reg.data.token;
 
     check('setup registered host & player 2', Boolean(hostToken && p2Token));
+    if (!hostToken || !p2Token) {
+      throw new Error(
+        'Smoke setup failed: could not register test users. Set JWT_SECRET in backend/.env (see .env.example).',
+      );
+    }
 
     const publicGamePayload = {
         lobbyName: "Public Lobby With Easy Word",
@@ -300,16 +305,6 @@ async function main() {
       `got ${listRes.status}`
     );
 
-    const privateRes = await call('/api/games', { token: p2Token });
-    const privateGamesList = Array.isArray(privateRes.data.data) 
-        ? privateRes.data.data 
-        : privateRes.data.games || [];
-    check(
-      'GET /api/games lists the new private game',
-      privateRes.status === 200 && gamesList.some((g) => g.id === createdGameId),
-      `got ${privateRes.status}`
-    );
-
     // Get public game status
     const statusRes = await call(`/api/games/${createdGameId}`);
     check('GET /api/games/:id returns game status', statusRes.status === 200, `got ${statusRes.status}`);
@@ -366,12 +361,12 @@ async function main() {
     }
 
     const privateListRes = await call('/api/games/private', { token: p2Token });
-    const privateGamesList = Array.isArray(privateListRes.data.data)
+    const privateListGames = Array.isArray(privateListRes.data.data)
       ? privateListRes.data.data
       : [];
     check(
       'GET /api/games/private lists the new private game',
-      privateListRes.status === 200 && privateGamesList.some((g) => g.id === createdPrivateGameId),
+      privateListRes.status === 200 && privateListGames.some((g) => g.id === createdPrivateGameId),
       `got ${privateListRes.status}`,
     );
 
