@@ -229,17 +229,17 @@
 }
 .coin-gold {
     background: linear-gradient(145deg, #ffe47a 0%, #ffc000 50%, #b8860b 100%);
-    border: 2px solid #ffe999;
+    /* border: 2px solid #ffe999; */
     color: var(--color-on-accent);
 }
 .coin-silver {
     background: linear-gradient(145deg, #f3f6fa 0%, #c0c8d4 50%, #7d8794 100%);
-    border: 2px solid #e2e8f0;
+    /* border: 2px solid #e2e8f0; */
     color: #162231;
 }
-.coin-copper {
-    background: linear-gradient(145deg, #e5a373 0%, #c6713c 50%, #83421c 100%);
-    border: 2px solid #f0bc94;
+.coin-bronze {
+    background: linear-gradient(145deg, #d8b27c 0%, #9c6f34 50%, #593b16 100%);
+    /* border: 2px solid #f0bc94; */
     color: #241005;
 }
 .award-count {

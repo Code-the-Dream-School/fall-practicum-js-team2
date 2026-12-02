@@ -323,7 +323,7 @@ export const ProfilePage: React.FC = () => {
                         <span className="award-label">2nd Place</span>
                     </div>
                     <div className="profile-award-card">
-                        <div className="award-coin coin-copper" aria-hidden="true">3rd</div>
+                        <div className="award-coin coin-bronze" aria-hidden="true">3rd</div>
                         <span className="award-count">{awards.thirdPlace}</span>
                         <span className="award-label">3rd Place</span>
                     </div>
