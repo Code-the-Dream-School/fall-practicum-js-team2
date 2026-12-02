@@ -57,6 +57,7 @@ model Participant {
   gameId    Int      @map("game_id")
   score     Int      @default(0)
   isDrawing Boolean  @default(false) @map("is_drawing")
+  isReady   Boolean  @default(false) @map("is_ready")
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -81,7 +82,6 @@ model Drawing {
 
   participant Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
   coordinates Json        @default("[]") // Index 0 is the starting point of the drawing; stores latitude and longitude
-  distance    Float     @default(0) @map("distance")
 
   @@unique([participantId], map: "drawings_participant_id_unique")
   @@map("drawings")

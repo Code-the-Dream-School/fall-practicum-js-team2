@@ -209,10 +209,12 @@ async function main() {
     const statusRes = await call(`/api/games/${createdGameId}`);
     check('GET /api/games/:id returns game status', statusRes.status === 200, `got ${statusRes.status}`);
     check(
-      'GET /api/games/:id includes lobby participant names',
+      'GET /api/games/:id includes lobby participant names and readiness',
       statusRes.status === 200
         && Array.isArray(statusRes.data.data.participants)
-        && statusRes.data.data.participants.every((p) => typeof p.name === 'string'),
+        && statusRes.data.data.participants.every((p) => typeof p.name === 'string')
+        && statusRes.data.data.participants.every((p) => typeof p.isReady === 'boolean')
+        && statusRes.data.data.participants.some((p) => p.isHost && p.isReady === true),
       `got ${statusRes.status}`,
     );
 

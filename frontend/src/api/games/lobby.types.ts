@@ -2,6 +2,7 @@ export type LobbyApiPlayer = {
   userId: number;
   name: string;
   isHost: boolean;
+  isReady: boolean;
 };
 
 export type LobbyApiGame = {

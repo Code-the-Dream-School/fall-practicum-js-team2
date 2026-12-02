@@ -28,7 +28,10 @@ export function toLobby(
       userId: player.userId,
       name: player.name,
       host: player.isHost,
-      ready: player.isHost || (readyByUser.get(player.userId) ?? false),
+      ready:
+        player.isHost ||
+        player.isReady ||
+        (readyByUser.get(player.userId) ?? false),
       you: viewerUserId !== null && player.userId === viewerUserId,
     })),
   };

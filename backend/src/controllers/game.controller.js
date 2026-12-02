@@ -362,12 +362,16 @@ function formatLobbyGame(game) {
         voteEndDate: game.voteEndDate,
         currentParticipants: sortedParticipants.length,
         hostUserId: hostParticipant?.userId ?? null,
-        participants: sortedParticipants.map((participant) => ({
-            participantId: participant.id,
-            userId: participant.userId,
-            name: participant.user.name,
-            isHost: hostParticipant?.id === participant.id,
-        })),
+        participants: sortedParticipants.map((participant) => {
+            const isHost = hostParticipant?.id === participant.id;
+            return {
+                participantId: participant.id,
+                userId: participant.userId,
+                name: participant.user.name,
+                isHost,
+                isReady: isHost || Boolean(participant.isReady),
+            };
+        }),
     };
 }
 

@@ -17,11 +17,12 @@ vi.mock("../api/games/lobbyPolling", () => ({
 function sampleGame(participantNames: string[]): LobbyApiGame {
   const [hostName, ...guestNames] = participantNames;
   const participants = [
-    { userId: 1, name: hostName, isHost: true },
+    { userId: 1, name: hostName, isHost: true, isReady: true },
     ...guestNames.map((name, index) => ({
       userId: index + 2,
       name,
       isHost: false,
+      isReady: false,
     })),
   ];
   return {
