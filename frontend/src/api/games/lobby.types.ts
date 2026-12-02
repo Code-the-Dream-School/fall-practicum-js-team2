@@ -12,6 +12,7 @@ export type LobbyApiGame = {
   maxParticipants: number;
   status: string;
   startDate: string | null;
+  startedAt?: string | null;
   endDate: string | null;
   participants: LobbyApiPlayer[];
 };

@@ -13,6 +13,7 @@ const {
     getVotes,
     getGameByJoinCode,
     setReady,
+    start,
     update,
 } = require("../controllers/game.controller");
 
@@ -26,6 +27,7 @@ const {
 router.post("/create", requireAuth, validateCreateGame, create);
 router.post("/join", requireAuth, validateJoinGame, join);
 router.post("/:id/submit", requireAuth, validateSubmitDrawing, submitDrawing);
+router.post("/:id/start", requireAuth, start);
 router.patch("/:id/ready", requireAuth, validateSetReady, setReady);
 router.patch("/:id", requireAuth, update);
 router.get("/:id/drawings", requireAuth, getDrawings);

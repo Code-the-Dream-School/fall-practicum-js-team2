@@ -41,6 +41,7 @@ model Game {
   privacy         Privacy       @default(PUBLIC)
   joinCode        String?       @unique @map("join_code") @db.VarChar(10)
   startDate       DateTime      @default(now()) @map("start_date") @db.Timestamptz(6)
+  startedAt       DateTime?     @map("started_at") @db.Timestamptz(6)
   endDate         DateTime      @map("end_date") @db.Timestamptz(6) // This doubles up as the vote start date
   updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
   voteEndDate     DateTime      @map("vote_end_date") @db.Timestamptz(6)

@@ -19,6 +19,7 @@ import { Button } from "../components/common/Button";
 import { PageHeader } from "../components/common/PageHeader";
 import { joinGame } from "../api/games/join";
 import { setLobbyReady } from "../api/games/ready";
+import { startLobby } from "../api/games/start";
 import { useLobbyPolling } from "../hooks/useLobbyPolling";
 import { AuthError, TOKEN_KEY } from "../lib/auth";
 import type { LobbyDetails, LobbyDialog } from "../types/lobby";
@@ -134,12 +135,28 @@ export function LobbyPage() {
     }
   }
 
-  function handleStart() {
-    // Placeholder for POST /api/games/:id/start.
-    console.info("[lobby placeholder] start challenge", id);
+  useEffect(() => {
+    if (!lobby?.startedAt || !isGuest) return;
     navigate(`/challenges/${id}/plan-route`, {
-      state: { prompt: lobby?.prompt },
+      state: { prompt: lobby.prompt },
     });
+  }, [id, isGuest, lobby?.prompt, lobby?.startedAt, navigate]);
+
+  async function handleStart() {
+    if (you && !you.host) return;
+    try {
+      await startLobby(id);
+      navigate(`/challenges/${id}/plan-route`, {
+        state: { prompt: lobby?.prompt },
+      });
+    } catch (error) {
+      if (error instanceof AuthError) {
+        localStorage.removeItem(TOKEN_KEY);
+        navigate("/login", { state: { from: `/challenges/${id}/lobby` } });
+        return;
+      }
+      showToast(error instanceof Error ? error.message : "Could not start this challenge");
+    }
   }
 
   function confirmCancel() {

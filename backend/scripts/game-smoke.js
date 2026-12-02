@@ -182,6 +182,40 @@ async function main() {
         guestReady.status === 200 && guest?.isReady === true,
         `got ${guestReady.status}`,
       );
+
+      const guestStart = await call(`/api/games/${createdGameId}/start`, {
+        method: 'POST',
+        token: p2Token,
+      });
+      check(
+        'POST /api/games/:id/start rejects a guest (403)',
+        guestStart.status === 403,
+        `got ${guestStart.status}`,
+      );
+
+      const hostStart = await call(`/api/games/${createdGameId}/start`, {
+        method: 'POST',
+        token: hostToken,
+      });
+      const startedAt = hostStart.data.data?.startedAt
+        ? new Date(hostStart.data.data.startedAt).getTime()
+        : NaN;
+      check(
+        'POST /api/games/:id/start marks the challenge started (200)',
+        hostStart.status === 200 && Number.isFinite(startedAt),
+        `got ${hostStart.status}`,
+      );
+
+      const startAgain = await call(`/api/games/${createdGameId}/start`, {
+        method: 'POST',
+        token: hostToken,
+      });
+      check(
+        'POST /api/games/:id/start is idempotent for the host (200)',
+        startAgain.status === 200
+          && new Date(startAgain.data.data?.startedAt).getTime() === startedAt,
+        `got ${startAgain.status}`,
+      );
     }
 
     // Player 2 joins private game

@@ -358,6 +358,7 @@ function formatLobbyGame(game) {
         status: game.status,
         privacy: game.privacy,
         startDate: game.startDate,
+        startedAt: game.startedAt,
         endDate: game.endDate,
         voteEndDate: game.voteEndDate,
         currentParticipants: sortedParticipants.length,
@@ -548,6 +549,97 @@ async function getGameByJoinCode(req, res, next) {
     }
 }
 
+async function start(req, res, next) {
+    try {
+        const gameId = Number(req.params.id);
+        const userId = Number(req.userId);
+
+        const game = await prisma.game.findUnique({
+            where: { id: gameId },
+            include: {
+                participants: {
+                    orderBy: { id: "asc" },
+                    include: {
+                        user: {
+                            select: {
+                                id: true,
+                                name: true,
+                            },
+                        },
+                    },
+                },
+            },
+        });
+
+        if (!game) {
+            return res.status(404).json({
+                success: false,
+                message: "Game lobby not found",
+            });
+        }
+
+        if (game.status !== "ACTIVE") {
+            return res.status(400).json({
+                success: false,
+                message: "Cannot start a game that is no longer active",
+            });
+        }
+
+        const host = game.participants[0];
+        if (!host || host.userId !== userId) {
+            return res.status(403).json({
+                success: false,
+                message: "Only the host can start this challenge",
+            });
+        }
+
+        if (game.startedAt) {
+            return res.status(200).json({
+                success: true,
+                message: "Challenge already started",
+                data: formatLobbyGame(game),
+            });
+        }
+
+        const now = new Date();
+        const playMs = game.endDate.getTime() - game.startDate.getTime();
+        const voteMs = game.voteEndDate.getTime() - game.endDate.getTime();
+        const endDate = new Date(now.getTime() + Math.max(playMs, 0));
+        const voteEndDate = new Date(endDate.getTime() + Math.max(voteMs, 0));
+
+        const updated = await prisma.game.update({
+            where: { id: gameId },
+            data: {
+                startedAt: now,
+                startDate: now,
+                endDate,
+                voteEndDate,
+            },
+            include: {
+                participants: {
+                    orderBy: { id: "asc" },
+                    include: {
+                        user: {
+                            select: {
+                                id: true,
+                                name: true,
+                            },
+                        },
+                    },
+                },
+            },
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Challenge started",
+            data: formatLobbyGame(updated),
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
 async function setReady(req, res, next) {
     try {
         const gameId = Number(req.params.id);
@@ -695,5 +787,6 @@ module.exports = {
     getVotes,
     getGameByJoinCode,
     setReady,
+    start,
     update,
 }

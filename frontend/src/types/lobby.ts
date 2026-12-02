@@ -14,6 +14,7 @@ export type LobbyDetails = {
   durationHours: number | null;
   hostName: string;
   status: string;
+  startedAt: string | null;
   players: LobbyPlayer[];
 };
 

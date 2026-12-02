@@ -24,6 +24,7 @@ export function toLobby(
     durationHours: durationHours(game.startDate, game.endDate),
     hostName: host?.name ?? "the host",
     status: game.status,
+    startedAt: game.startedAt ?? null,
     players: game.participants.map((player) => ({
       userId: player.userId,
       name: player.name,
