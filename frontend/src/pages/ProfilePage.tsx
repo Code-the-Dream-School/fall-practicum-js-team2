@@ -2,6 +2,7 @@ import React, {useState, useEffect} from "react";
 import "./Profile.css";
 import { PageHeader } from "../components/common/PageHeader";
 import { BottomNav } from "../components/common/BottomNav";
+import { Button } from "../components/common/Button";
 import featuredHeartRoute from "../assets/featured-heart-route.png";
 import starRoute from "../assets/Star.jpg";
 import swanRoute from "../assets/swan.jpg";
@@ -60,14 +61,21 @@ export const ProfilePage: React.FC = () => {
     const [userEmail, setUserEmail] = useState<string>("alex.rivera@vango.app");
 
     // Stats, routes, and awards (mock defaults)
-    const[routesCompleted] = useState<number>(4);
-    const[totalDistance] = useState<string>("42.8 mi");
+    const [routesCompleted] = useState<number>(4);
+    const [totalDistance] = useState<string>("42.8 mi");
     const [userRoutes] = useState<ProfileRouteItem[]>(MOCK_ROUTES);
     const [awards] = useState<UserAwards>({
         firstPlace: 1,
         secondPlace: 3,
         thirdPlace: 0,
     });
+    const [isEditing, setIsEditing] = useState<boolean>(false);
+    const [draftEmail, setDraftEmail] = useState<string>("");
+    const [isSaving, setIsSaving] = useState<boolean>(false);
+    const [editError, setEditError] = useState<string | null>(null);
+    const [saveMessage, setSaveMessage] = useState<string | null>(null);
+
+
 
     // Fetch logged-in user's name and email from backend
     useEffect(() => {
@@ -116,13 +124,85 @@ export const ProfilePage: React.FC = () => {
         */
     }, []);
 
+    const handleStartEdit = () => {
+        setDraftEmail(userEmail);
+        setEditError(null);
+        setSaveMessage(null);
+        setIsEditing(true);
+    };
+    const handleCancelEdit = () => {
+        setEditError(null);
+        setIsEditing(false);
+    };
+    const handleSaveEmail = async (e: React.FormEvent) => {
+        e.preventDefault();
+        const trimmedEmail = draftEmail.trim().toLowerCase();
+
+        if (!trimmedEmail) {
+            setEditError("Email is required.");
+            return;
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+            setEditError("Please enter a valid email address.");
+            return;
+        }
+        setEditError(null);
+        const token = localStorage.getItem("vango_token");
+
+        // If viewing offline without a login token, update local display state
+        if (!token) {
+            setUserEmail(trimmedEmail);
+            setIsEditing(false);
+            setSaveMessage("✓ Email updated");
+            setTimeout(() => setSaveMessage(null), 3000);
+            return;
+        }
+
+        setIsSaving(true);
+        try { 
+            const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
+            const response = await fetch(`${API_BASE}/api/auth/me`, {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({ email: trimmedEmail}),
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                setEditError(data?.error || "Could not update email.");
+                return;
+            }
+            if (data?.user?.email)
+                setUserEmail(data.user.email);
+            if(data?.token)
+                localStorage.setItem("vango_token", data.token);
+
+            setIsEditing(false);
+            setSaveMessage("✓ Email updated");
+            setTimeout(() => setSaveMessage(null), 3000);
+        }catch {
+            setEditError("Network error. Please try again.");
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
     const initials = getInitials(userName);
 
     return(
         <div className="profile-page">
+            {/* Save Success Banner */}
+            {saveMessage && (
+                <div className="profile-save-banner" role="status">{saveMessage}</div>
+            )}
             {/* Page Title */}
             <div className="profile-header">
                 <PageHeader title="Profile"/>
+                {!isEditing && (
+                    <button type="button" className="profile-edit_trigger" onClick={handleStartEdit}>Edit</button>
+                )}
             </div>
 
             {/* User Avatar and Info */}
@@ -132,7 +212,28 @@ export const ProfilePage: React.FC = () => {
                 </div>
                 <div className="profile-user-details">
                     <h2 className="profile-user-name">{userName}</h2>
-                    <p className="profile-user-email">{userEmail}</p>
+                    {isEditing ? (
+                        <form className="profile-edit-form" onSubmit={handleSaveEmail}>
+                            {editError && (
+                                <p className="profile-edit-error" role="alert">{editError}</p>
+                            )}
+                            <label className="profile-edit-field">
+                                <span>Email</span>
+                                <input type="email" value={draftEmail} onChange={(e) => setDraftEmail(e.target.value)}
+                                required/>
+                            </label>
+                            <div className="profile-edit-actions">
+                                <Button type="submit" variant="primary" disabled={isSaving}>
+                                    {isSaving ? "Saving..." : "Save"}
+                                </Button>
+                                <Button type="button" className="button profile-cancel-btn" onClick={handleCancelEdit} disabled={isSaving}>
+                                    Cancel
+                                </Button>
+                            </div>
+                        </form>
+                    ) : (
+                        <p className="profile-user-email">{userEmail}</p>
+                    )}
                 </div>
             </section>
             {/* Divider */}
