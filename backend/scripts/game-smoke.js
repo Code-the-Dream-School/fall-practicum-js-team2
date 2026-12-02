@@ -183,6 +183,32 @@ async function main() {
         `got ${guestReady.status}`,
       );
 
+      const hostLeave = await call(`/api/games/${createdGameId}/leave`, {
+        method: 'POST',
+        token: hostToken,
+      });
+      check(
+        'POST /api/games/:id/leave rejects the host (403)',
+        hostLeave.status === 403,
+        `got ${hostLeave.status}`,
+      );
+
+      const guestLeave = await call(`/api/games/${createdGameId}/leave`, {
+        method: 'POST',
+        token: p2Token,
+      });
+      check(
+        'POST /api/games/:id/leave removes a guest before start (200)',
+        guestLeave.status === 200,
+        `got ${guestLeave.status}`,
+      );
+
+      await call('/api/games/join', {
+        method: 'POST',
+        token: p2Token,
+        body: { gameId: createdGameId },
+      });
+
       const guestStart = await call(`/api/games/${createdGameId}/start`, {
         method: 'POST',
         token: p2Token,
@@ -215,6 +241,26 @@ async function main() {
         startAgain.status === 200
           && new Date(startAgain.data.data?.startedAt).getTime() === startedAt,
         `got ${startAgain.status}`,
+      );
+
+      const leaveAfterStart = await call(`/api/games/${createdGameId}/leave`, {
+        method: 'POST',
+        token: p2Token,
+      });
+      check(
+        'POST /api/games/:id/leave rejects a guest after start (400)',
+        leaveAfterStart.status === 400,
+        `got ${leaveAfterStart.status}`,
+      );
+
+      const cancelAfterStart = await call(`/api/games/${createdGameId}/cancel`, {
+        method: 'POST',
+        token: hostToken,
+      });
+      check(
+        'POST /api/games/:id/cancel rejects the host after start (400)',
+        cancelAfterStart.status === 400,
+        `got ${cancelAfterStart.status}`,
       );
     }
 
@@ -328,6 +374,42 @@ async function main() {
       privateListRes.status === 200 && privateGamesList.some((g) => g.id === createdPrivateGameId),
       `got ${privateListRes.status}`,
     );
+
+    if (createdPrivateGameId) {
+      const guestCancel = await call(`/api/games/${createdPrivateGameId}/cancel`, {
+        method: 'POST',
+        token: p2Token,
+      });
+      check(
+        'POST /api/games/:id/cancel rejects a guest (403)',
+        guestCancel.status === 403,
+        `got ${guestCancel.status}`,
+      );
+
+      const hostCancel = await call(`/api/games/${createdPrivateGameId}/cancel`, {
+        method: 'POST',
+        token: hostToken,
+      });
+      check(
+        'POST /api/games/:id/cancel sets status CANCELLED (200)',
+        hostCancel.status === 200 && hostCancel.data.data?.status === 'CANCELLED',
+        `got ${hostCancel.status}`,
+      );
+
+      const joinCancelled = await call('/api/games/join', {
+        method: 'POST',
+        token: p2Token,
+        body: {
+          gameId: createdPrivateGameId,
+          joinCode: createdPrivateGameJoinCode,
+        },
+      });
+      check(
+        'POST /api/games/join rejects a cancelled challenge (400)',
+        joinCancelled.status === 400,
+        `got ${joinCancelled.status}`,
+      );
+    }
 
     // update the game
     if (createdGameId) {

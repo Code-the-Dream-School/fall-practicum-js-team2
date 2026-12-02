@@ -19,6 +19,8 @@ import { Button } from "../components/common/Button";
 import { PageHeader } from "../components/common/PageHeader";
 import { joinGame } from "../api/games/join";
 import { setLobbyReady } from "../api/games/ready";
+import { cancelLobby } from "../api/games/cancel";
+import { leaveLobby } from "../api/games/leave";
 import { startLobby } from "../api/games/start";
 import { useLobbyPolling } from "../hooks/useLobbyPolling";
 import { AuthError, TOKEN_KEY } from "../lib/auth";
@@ -142,6 +144,11 @@ export function LobbyPage() {
     });
   }, [id, isGuest, lobby?.prompt, lobby?.startedAt, navigate]);
 
+  useEffect(() => {
+    if (lobby?.status !== "CANCELLED" || !isGuest) return;
+    navigate("/challenges");
+  }, [isGuest, lobby?.status, navigate]);
+
   async function handleStart() {
     if (you && !you.host) return;
     try {
@@ -159,18 +166,34 @@ export function LobbyPage() {
     }
   }
 
-  function confirmCancel() {
-    // Placeholder for cancelling the lobby.
-    console.info("[lobby placeholder] cancel challenge", id);
+  async function confirmCancel() {
     setDialog(null);
-    navigate("/challenges");
+    try {
+      await cancelLobby(id);
+      navigate("/challenges");
+    } catch (error) {
+      if (error instanceof AuthError) {
+        localStorage.removeItem(TOKEN_KEY);
+        navigate("/login", { state: { from: `/challenges/${id}/lobby` } });
+        return;
+      }
+      showToast(error instanceof Error ? error.message : "Could not cancel this challenge");
+    }
   }
 
-  function confirmLeave() {
-    // Placeholder for leaving the lobby.
-    console.info("[lobby placeholder] leave challenge", id);
+  async function confirmLeave() {
     setDialog(null);
-    navigate("/challenges");
+    try {
+      await leaveLobby(id);
+      navigate("/challenges");
+    } catch (error) {
+      if (error instanceof AuthError) {
+        localStorage.removeItem(TOKEN_KEY);
+        navigate("/login", { state: { from: `/challenges/${id}/lobby` } });
+        return;
+      }
+      showToast(error instanceof Error ? error.message : "Could not leave this lobby");
+    }
   }
 
   async function handleReady() {

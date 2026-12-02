@@ -140,6 +140,14 @@ async function join(req, res, next) {
         if (!game) {
             return res.status(404).json({ message: "Game lobby not found "});
         }
+
+        if (game.status === "CANCELLED") {
+            return res.status(400).json({ message: "This challenge has been cancelled" });
+        }
+
+        if (game.status !== "ACTIVE") {
+            return res.status(400).json({ message: "This game is no longer open" });
+        }
         
         const today = new Date();
         if (today > game.endDate) {
@@ -711,6 +719,157 @@ async function setReady(req, res, next) {
     }
 }
 
+async function leave(req, res, next) {
+    try {
+        const gameId = Number(req.params.id);
+        const userId = Number(req.userId);
+
+        const game = await prisma.game.findUnique({
+            where: { id: gameId },
+            include: {
+                participants: {
+                    orderBy: { id: "asc" },
+                },
+            },
+        });
+
+        if (!game) {
+            return res.status(404).json({
+                success: false,
+                message: "Game lobby not found",
+            });
+        }
+
+        if (game.status !== "ACTIVE") {
+            return res.status(400).json({
+                success: false,
+                message: "Cannot leave a game that is no longer active",
+            });
+        }
+
+        if (game.startedAt) {
+            return res.status(400).json({
+                success: false,
+                message: "Cannot leave after the challenge has started",
+            });
+        }
+
+        const participant = game.participants.find((member) => member.userId === userId);
+        if (!participant) {
+            return res.status(403).json({
+                success: false,
+                message: "You are not in this lobby",
+            });
+        }
+
+        const host = game.participants[0];
+        if (host && host.userId === userId) {
+            return res.status(403).json({
+                success: false,
+                message: "The host must cancel the lobby instead of leaving",
+            });
+        }
+
+        await prisma.participant.delete({
+            where: { id: participant.id },
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "You left the lobby",
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
+async function cancel(req, res, next) {
+    try {
+        const gameId = Number(req.params.id);
+        const userId = Number(req.userId);
+
+        const game = await prisma.game.findUnique({
+            where: { id: gameId },
+            include: {
+                participants: {
+                    orderBy: { id: "asc" },
+                    include: {
+                        user: {
+                            select: {
+                                id: true,
+                                name: true,
+                            },
+                        },
+                    },
+                },
+            },
+        });
+
+        if (!game) {
+            return res.status(404).json({
+                success: false,
+                message: "Game lobby not found",
+            });
+        }
+
+        const host = game.participants[0];
+        if (!host || host.userId !== userId) {
+            return res.status(403).json({
+                success: false,
+                message: "Only the host can cancel this challenge",
+            });
+        }
+
+        if (game.status === "CANCELLED") {
+            return res.status(200).json({
+                success: true,
+                message: "Challenge already cancelled",
+                data: formatLobbyGame(game),
+            });
+        }
+
+        if (game.status !== "ACTIVE") {
+            return res.status(400).json({
+                success: false,
+                message: "Cannot cancel a game that is no longer active",
+            });
+        }
+
+        if (game.startedAt) {
+            return res.status(400).json({
+                success: false,
+                message: "Cannot cancel after the challenge has started",
+            });
+        }
+
+        const updated = await prisma.game.update({
+            where: { id: gameId },
+            data: { status: "CANCELLED" },
+            include: {
+                participants: {
+                    orderBy: { id: "asc" },
+                    include: {
+                        user: {
+                            select: {
+                                id: true,
+                                name: true,
+                            },
+                        },
+                    },
+                },
+            },
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Challenge cancelled",
+            data: formatLobbyGame(updated),
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
 async function update(req, res, next) {
     try {
         const gameId = Number(req.params.id);
@@ -788,5 +947,7 @@ module.exports = {
     getGameByJoinCode,
     setReady,
     start,
+    leave,
+    cancel,
     update,
 }
