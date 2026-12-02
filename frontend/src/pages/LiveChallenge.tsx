@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ClockIcon, FlagIcon, PauseIcon, PlayIcon } from '@phosphor-icons/react'
 import { BackLink } from '../components/common/BackLink'
-import { ChallengeMap } from '../components/Map/ChallengeMap'
+import { LiveWalkMap } from '../components/Map/LiveWalkMap'
 import './LiveChallenge.css'
 
 export function LiveChallenge() {
@@ -28,7 +28,7 @@ export function LiveChallenge() {
           </div>
         </header>
 
-        <ChallengeMap paused={paused} />
+        <LiveWalkMap paused={paused} />
 
         <p className="live-legend">
           <span>Gold:</span> recorded route · Dashed: planned route

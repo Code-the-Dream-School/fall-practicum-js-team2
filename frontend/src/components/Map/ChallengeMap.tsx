@@ -1,55 +1,44 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { CircleMarker, MapContainer, Polyline, TileLayer, useMap } from 'react-leaflet'
+import type { LatLng, Street } from '../../types/map'
+import { distanceMeters, segmentStaysOnStreets, snapToStreet } from '../../utils/geoUtils'
+import { fetchStreets } from './streets'
 
-type LatLng = [number, number]
+const SEATTLE: LatLng = [47.6062, -122.3321]
+const ROUTE_COLOR = '#ffc000'
 
-const shape: LatLng[] = [
-  [47.6062, -122.3321],
-  [47.6072, -122.3321],
-  [47.6072, -122.3306],
-  [47.6062, -122.3306],
-  [47.6062, -122.3321],
-]
-
-const fakeWalk: LatLng[] = [
-  [47.6062, -122.3321],
-  [47.6065, -122.3321],
-  [47.6068, -122.3321],
-  [47.6068, -122.3316],
-  [47.6068, -122.3311],
-]
-
-const PLAYERS = [
-  { id: 't1', letter: 'T', highlighted: true },
-  { id: 't2', letter: 'T', highlighted: false },
-  { id: 'a1', letter: 'A', highlighted: false },
-  { id: 'a2', letter: 'A', highlighted: false },
-]
-
-function colorForSegment(a: LatLng, b: LatLng) {
-  const up = b[0] - a[0]
-  const right = b[1] - a[1]
-  if (Math.abs(up) > Math.abs(right)) return up > 0 ? '#2a9d8f' : '#e76f51'
-  return right > 0 ? '#e9c46a' : '#264653'
+type ChallengeMapProps = {
+  strokes: LatLng[][]
+  onStrokesChange: (strokes: LatLng[][]) => void
 }
 
-function FitShape() {
+function MapControls({ onLocation }: { onLocation: (point: LatLng) => void }) {
   const map = useMap()
+  const onLocationRef = useRef(onLocation)
 
   useEffect(() => {
-    map.attributionControl.setPrefix('')
-    const frame = requestAnimationFrame(() => {
-      map.invalidateSize()
-      map.fitBounds(shape, { padding: [36, 36] })
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [map])
+    onLocationRef.current = onLocation
+  }, [onLocation])
 
-  return null
-}
+  const readLocation = useCallback(
+    (center: boolean) => {
+      if (!navigator.geolocation) return
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const point: LatLng = [position.coords.latitude, position.coords.longitude]
+          onLocationRef.current(point)
+          if (center) map.setView(point, Math.max(map.getZoom(), 16))
+        },
+        () => undefined,
+        { enableHighAccuracy: true, maximumAge: 10000 },
+      )
+    },
+    [map],
+  )
 
-function MapControls() {
-  const map = useMap()
+  useEffect(() => {
+    readLocation(false)
+  }, [readLocation])
 
   return (
     <>
@@ -61,80 +50,260 @@ function MapControls() {
           −
         </button>
       </div>
-      <button
-        type="button"
-        className="map-locate"
-        aria-label="Center on the shape"
-        onClick={() => map.fitBounds(shape, { padding: [36, 36] })}
-      >
+      <button type="button" className="map-locate" aria-label="Center on your location" onClick={() => readLocation(true)}>
         <span className="map-locate-icon" aria-hidden="true" />
       </button>
     </>
   )
 }
 
-type ChallengeMapProps = {
-  paused?: boolean
-}
-
-export function ChallengeMap({ paused = false }: ChallengeMapProps) {
-  const [path, setPath] = useState<LatLng[]>([])
+function StreetLayer({ onStreets }: { onStreets: (streets: Street[] | null) => void }) {
+  const map = useMap()
+  const onStreetsRef = useRef(onStreets)
 
   useEffect(() => {
-    if (paused) return
+    onStreetsRef.current = onStreets
+  }, [onStreets])
 
-    let index = path.length
-    const timer = setInterval(() => {
-      if (index >= fakeWalk.length) {
-        clearInterval(timer)
+  useEffect(() => {
+    let active = true
+    let controller: AbortController | null = null
+    let timer: number | undefined
+
+    const load = () => {
+      if (!active) return
+      if (!map.getSize().x || !map.getSize().y) {
+        timer = window.setTimeout(load, 100)
         return
       }
-      const point = fakeWalk[index]
-      setPath((current) => [...current, point])
-      index += 1
-    }, 1000)
+      controller?.abort()
+      const request = new AbortController()
+      controller = request
+      const bounds = map.getBounds().pad(0.2)
+      const span = {
+        south: bounds.getSouth(),
+        west: bounds.getWest(),
+        north: bounds.getNorth(),
+        east: bounds.getEast(),
+      }
 
-    return () => clearInterval(timer)
-  }, [paused, path.length])
+      fetchStreets(span, request.signal)
+        .then((streets) => {
+          if (!active || request.signal.aborted) return
+          if (streets == null && map.getZoom() >= 15) return
+          onStreetsRef.current(streets)
+        })
+        .catch((error: unknown) => {
+          if (error instanceof DOMException && error.name === 'AbortError') return
+        })
+    }
+
+    const schedule = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(load, 200)
+    }
+
+    map.whenReady(schedule)
+    map.on('moveend', schedule)
+    map.on('resize', schedule)
+    schedule()
+
+    return () => {
+      active = false
+      controller?.abort()
+      window.clearTimeout(timer)
+      map.off('load', schedule)
+      map.off('moveend', schedule)
+      map.off('resize', schedule)
+    }
+  }, [map])
+
+  return null
+}
+
+function SketchLayer({
+  strokes,
+  onStrokesChange,
+  streets,
+}: ChallengeMapProps & { streets: Street[] | null }) {
+  const map = useMap()
+  const strokesRef = useRef(strokes)
+  const onChangeRef = useRef(onStrokesChange)
+  const streetsRef = useRef(streets)
+  const drawing = useRef(false)
+  const [blocked, setBlocked] = useState(false)
+
+  useEffect(() => {
+    strokesRef.current = strokes
+    onChangeRef.current = onStrokesChange
+    streetsRef.current = streets
+  }, [strokes, onStrokesChange, streets])
+
+  useEffect(() => {
+    map.dragging.disable()
+    map.boxZoom.disable()
+    map.doubleClickZoom.disable()
+    map.attributionControl.setPrefix('')
+
+    return () => {
+      map.dragging.enable()
+      map.boxZoom.enable()
+      map.doubleClickZoom.enable()
+    }
+  }, [map])
+
+  useEffect(() => {
+    const container = map.getContainer()
+
+    const toLatLng = (event: PointerEvent): LatLng => {
+      const latlng = map.mouseEventToLatLng(event)
+      return [latlng.lat, latlng.lng]
+    }
+
+    const isControl = (event: PointerEvent) => {
+      const target = event.target
+      if (!(target instanceof Element)) return false
+      return Boolean(target.closest('.map-zoom, .map-locate, .leaflet-control'))
+    }
+
+    const commit = (next: LatLng[][]) => {
+      strokesRef.current = next
+      onChangeRef.current(next)
+    }
+
+    let blockedTimer: number | undefined
+    const markBlocked = () => {
+      setBlocked(true)
+      window.clearTimeout(blockedTimer)
+      blockedTimer = window.setTimeout(() => setBlocked(false), 1400)
+    }
+
+    const onStreet = (point: LatLng) => {
+      const streets = streetsRef.current
+      if (!streets) return null
+      return snapToStreet(point, streets)
+    }
+
+    const onDown = (event: PointerEvent) => {
+      if (!event.isPrimary || event.button !== 0 || isControl(event)) return
+      const point = onStreet(toLatLng(event))
+      if (!point) {
+        markBlocked()
+        return
+      }
+      event.preventDefault()
+      try {
+        container.setPointerCapture(event.pointerId)
+      } catch {
+        // Untrusted pointers still draw from move events on the map.
+      }
+      drawing.current = true
+      commit([...strokesRef.current, [point]])
+    }
+
+    const onMove = (event: PointerEvent) => {
+      if (!drawing.current || !event.isPrimary) return
+      event.preventDefault()
+      const finished = strokesRef.current.slice(0, -1)
+      const current = strokesRef.current[strokesRef.current.length - 1] ?? []
+      const previous = current[current.length - 1]
+      const next = onStreet(toLatLng(event))
+      const streets = streetsRef.current
+      if (!next || (previous && streets && !segmentStaysOnStreets(previous, next, streets))) {
+        markBlocked()
+        return
+      }
+      if (previous && distanceMeters(previous, next) < 2) return
+      commit([...finished, [...current, next]])
+    }
+
+    const onUp = (event: PointerEvent) => {
+      if (!drawing.current) return
+      drawing.current = false
+      try {
+        if (container.hasPointerCapture(event.pointerId)) {
+          container.releasePointerCapture(event.pointerId)
+        }
+      } catch {
+        // The stroke is already finished.
+      }
+    }
+
+    container.addEventListener('pointerdown', onDown)
+    container.addEventListener('pointermove', onMove)
+    container.addEventListener('pointerup', onUp)
+    container.addEventListener('pointercancel', onUp)
+
+    return () => {
+      window.clearTimeout(blockedTimer)
+      container.removeEventListener('pointerdown', onDown)
+      container.removeEventListener('pointermove', onMove)
+      container.removeEventListener('pointerup', onUp)
+      container.removeEventListener('pointercancel', onUp)
+    }
+  }, [map])
+
+  return (
+    <>
+      {blocked ? (
+        <p className="map-blocked" role="status">
+          You can't plan a route on a building
+        </p>
+      ) : null}
+      {strokes.map((stroke, index) =>
+        stroke.length >= 2 ? (
+          <Polyline
+            key={index}
+            positions={stroke}
+            pathOptions={{ color: ROUTE_COLOR, weight: 5, lineCap: 'round', lineJoin: 'round' }}
+          />
+        ) : (
+          <CircleMarker
+            key={index}
+            center={stroke[0]}
+            radius={5}
+            pathOptions={{ color: ROUTE_COLOR, fillColor: ROUTE_COLOR, fillOpacity: 1, weight: 0 }}
+          />
+        ),
+      )}
+    </>
+  )
+}
+
+export function ChallengeMap({ strokes, onStrokesChange }: ChallengeMapProps) {
+  const [streets, setStreets] = useState<Street[] | null>(null)
+  const [location, setLocation] = useState<LatLng | null>(null)
 
   return (
     <div className="live-map">
       <MapContainer
-        center={shape[0]}
+        center={SEATTLE}
         zoom={16}
         zoomControl={false}
         attributionControl
         style={{ height: 320, width: '100%' }}
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://openfreemap.org">OpenFreeMap</a>'
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <Polyline positions={shape} pathOptions={{ color: '#e7eef5', weight: 4, dashArray: '6 8' }} />
-        {path.slice(1).map((point, index) => (
-          <Polyline
-            key={index}
-            positions={[path[index], point]}
-            pathOptions={{ color: colorForSegment(path[index], point), weight: 5 }}
+        <StreetLayer onStreets={setStreets} />
+        <SketchLayer strokes={strokes} onStrokesChange={onStrokesChange} streets={streets} />
+        {location ? (
+          <CircleMarker
+            center={location}
+            radius={7}
+            pathOptions={{
+              color: '#ffffff',
+              weight: 3,
+              fillColor: '#2f80ed',
+              fillOpacity: 1,
+              interactive: false,
+            }}
           />
-        ))}
-        {path.length > 0 && <CircleMarker center={path[path.length - 1]} radius={8} />}
-        <FitShape />
-        <MapControls />
+        ) : null}
+        <MapControls onLocation={setLocation} />
       </MapContainer>
-      <div className="map-players">
-        <div className="map-avatars" aria-hidden="true">
-          {PLAYERS.map((player) => (
-            <span
-              key={player.id}
-              className={player.highlighted ? 'map-avatar is-active' : 'map-avatar'}
-            >
-              {player.letter}
-            </span>
-          ))}
-        </div>
-        <p>1 of 5 submitted</p>
-      </div>
     </div>
   )
 }
