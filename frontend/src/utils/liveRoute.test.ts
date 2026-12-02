@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activityPath, formatDrawTitle, formatElapsed, formatKm, plannedPolylines } from './liveRoute'
+import { activityPath, formatDrawTitle, formatElapsed, formatKm, plannedPolylines, recordedPolyline } from './liveRoute'
 
 describe('formatDrawTitle', () => {
   it('turns a prompt word into a draw title', () => {
@@ -29,6 +29,29 @@ describe('activityPath', () => {
   it('returns the activity screen for the challenge', () => {
     expect(activityPath('42')).toBe('/challenges/42/activity')
     expect(activityPath('')).toBe('/challenges')
+  })
+})
+
+describe('recordedPolyline', () => {
+  it('reads lat/lng pairs and objects', () => {
+    expect(
+      recordedPolyline([
+        [47.6, -122.33],
+        [47.61, -122.33],
+      ]),
+    ).toEqual([
+      [47.6, -122.33],
+      [47.61, -122.33],
+    ])
+    expect(
+      recordedPolyline([
+        { lat: 47.6, lng: -122.33 },
+        { latitude: 47.61, longitude: -122.33 },
+      ]),
+    ).toEqual([
+      [47.6, -122.33],
+      [47.61, -122.33],
+    ])
   })
 })
 

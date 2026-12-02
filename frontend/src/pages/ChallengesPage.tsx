@@ -1,5 +1,6 @@
 import React, {useState, useEffect } from 'react';
-import {useNavigate} from 'react-router-dom';
+import {useLocation, useNavigate} from 'react-router-dom';
+import { CheckIcon } from '@phosphor-icons/react';
 import './Challenges.css';
 import {ChallengeLobbyCard, type Challenge } from '../components/challenges/ChallengeLobbyCard';
 import {BottomNav} from '../components/common/BottomNav';
@@ -42,12 +43,23 @@ const MOCK_CHALLENGES: Challenge[] = [
 
 export const ChallengesPage: React.FC = () => {
     const navigate = useNavigate();
+    const location = useLocation();
+    const [hostCancelNotice, setHostCancelNotice] = useState(false);
     const [challenges, setChallenges] =
     useState<Challenge[]>(MOCK_CHALLENGES);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
     const [joiningId, setJoiningId] = useState<number | string | null>(null);
     const [joinError, setJoinError] = useState<string | null>(null);
+
+    useEffect(() => {
+        const notice = (location.state as { notice?: string } | null)?.notice;
+        if (notice !== 'cancelled-by-host') return;
+        setHostCancelNotice(true);
+        navigate(location.pathname, { replace: true, state: null });
+        const timer = window.setTimeout(() => setHostCancelNotice(false), 4000);
+        return () => window.clearTimeout(timer);
+    }, [location.pathname, location.state, navigate]);
 
     useEffect(() => {
         fetch(apiUrl('/api/games'))
@@ -136,6 +148,13 @@ return (
             ))}
             
         </section>
+
+        {hostCancelNotice ? (
+            <p className="challenges-toast" role="status">
+                <CheckIcon size={16} weight="bold" aria-hidden="true" />
+                This challenge was cancelled by the host
+            </p>
+        ) : null}
 
         <BottomNav/> 
 

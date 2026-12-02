@@ -32,6 +32,26 @@ export function formatDrawTitle(prompt: string) {
   return `Draw ${article} ${word}`
 }
 
+export function recordedPolyline(points: unknown): LatLng[] {
+  if (!Array.isArray(points)) return []
+
+  const fromPairs = points.filter(isLatLng).map((point): LatLng => [point[0], point[1]])
+  if (fromPairs.length >= 2) return fromPairs
+
+  const fromObjects = points.flatMap((point) => {
+    if (!point || typeof point !== 'object') return []
+    const record = point as { lat?: unknown; lng?: unknown; latitude?: unknown; longitude?: unknown }
+    const lat = record.lat ?? record.latitude
+    const lng = record.lng ?? record.longitude
+    return typeof lat === 'number' && typeof lng === 'number' && Number.isFinite(lat) && Number.isFinite(lng)
+      ? [[lat, lng] as LatLng]
+      : []
+  })
+  if (fromObjects.length >= 2) return fromObjects
+
+  return plannedPolylines(points).flat()
+}
+
 function isLatLng(value: unknown): value is LatLng {
   return (
     Array.isArray(value) &&
