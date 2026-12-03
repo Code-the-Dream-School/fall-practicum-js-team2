@@ -242,4 +242,4 @@ async function resetPassword(req, res) {
   }
 }
 
-module.exports = { register, login, me, logout, forgotPassword, resetPassword };
+module.exports = { register, login, googleLogin, me, logout, forgotPassword, resetPassword };

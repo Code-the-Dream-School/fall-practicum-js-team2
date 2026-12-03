@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router();
-const { register, login, googleLogin, me, logout } = require('../controllers/auth.controller');
 const {
   register,
   login,
+  googleLogin,
   me,
   logout,
   forgotPassword,
