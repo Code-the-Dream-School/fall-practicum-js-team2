@@ -256,56 +256,90 @@ async function submitDrawing(req, res, next) {
 async function getOpenGames(req, res, next) {
     try {
         const today = new Date();
-        
+        const userId = req.userId ?
+        Number(req.userId) : null;
+
+        // Logged-in users see all open public games + any game they participate in 
+        const whereClause = userId ? {
+            OR: [
+                {
+                    status: "ACTIVE",
+                    privacy: "PUBLIC",
+                    endDate: { gt: today}
+                },
+                {
+                    participants: {
+                        some: {userId}
+                    }
+                }
+            ]
+        } : {
+            status: "ACTIVE",
+            privacy: "PUBLIC",
+            endDate: {gt: today}
+        };
+
         const openGames = await prisma.game.findMany({
-            where: {
-                status: "ACTIVE",
-                privacy: "PUBLIC",
-                endDate: {
-                    gt: today
+            where: whereClause,
+            include: {
+                _count:{
+                    select: {participants: true}
                 }
             },
             orderBy: {
                 startDate: 'desc'
             }
         });
-
+        const formattedGames = openGames.map((game) => ({
+            ...game,
+            participantsCount: game._count.participants,
+        }));
         return res.status(200).json({
-            success:true, 
-            data: openGames
+            success: true,
+            data: formattedGames
         });
-
     } catch (error) {
         next(error);
     }
 }
+    async function getPrivateGames(req, res, next) {
+        try{
+            const today = new Date();
+            const userId = Number(req.userId);
 
-async function getPrivateGames(req, res, next) {
-    try {
-        const today = new Date();
-        
-        const privateGames = await prisma.game.findMany({
-            where: {
-                status: "ACTIVE",
-                privacy: "PRIVATE",
-                endDate: {
-                    gt: today
+            const privateGames = await prisma.game.findMany({
+                where: {
+                    status: "ACTIVE",
+                    privacy: "PRIVATE",
+                    endDate: {
+                        gt: today
+                    },
+                    participants: {
+                        some: {userId}
+                    }
+                },
+                include: {
+                    _count: {
+                        select: {participants: true}
+                    }
+                },
+                orderBy: {
+                    startDate: 'desc'
                 }
-            },
-            orderBy: {
-                startDate: 'desc'
-            }
-        });
+            });
+            const formattedGames = privateGames.map((game) => ({
+                ...game,
+                participantsCount: game._count.participants,
+            }));
 
-        return res.status(200).json({
-            success:true, 
-            data: privateGames
-        });
-
-    } catch (error) {
-        next(error);
+            return res.status(200).json({
+                success: true,
+                data: formattedGames
+            });
+        } catch (error) {
+            next(error);
+        }
     }
-}
 
 //get game information (eg partipants, status, privacy, etc)
 async function getGameStatus(req, res, next) {

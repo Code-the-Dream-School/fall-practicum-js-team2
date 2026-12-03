@@ -29,8 +29,8 @@ router.get("/:id/drawings", requireAuth, getDrawings);
 router.get("/:id/votes", requireAuth, getVotes);
 router.get("/code/:joinCode", requireAuth, getGameByJoinCode);
 
-router.get("/", getOpenGames);
-router.get("/", getPrivateGames);
+router.get("/", requireAuth, getOpenGames);
+router.get("/private", requireAuth, getPrivateGames);
 router.get("/:id", getGameStatus);
 
 module.exports = router;
