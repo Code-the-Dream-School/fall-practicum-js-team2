@@ -18,4 +18,23 @@ function requireAuth(req, res, next) {
   }
 }
 
-module.exports = { requireAuth };
+// Sets req.userId when a valid Bearer token is present; does not fail otherwise.
+function optionalAuth(req, res, next) {
+  const header = req.headers.authorization || '';
+  const [scheme, token] = header.split(' ');
+
+  if (scheme !== 'Bearer' || !token) {
+    return next();
+  }
+
+  try {
+    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    req.userId = payload.sub;
+  } catch {
+    // Treat bad tokens as unauthenticated for optional routes.
+  }
+
+  return next();
+}
+
+module.exports = { requireAuth, optionalAuth };

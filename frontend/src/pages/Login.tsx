@@ -1,7 +1,7 @@
 import "./Login.css";
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { EyeIcon, EyeSlashIcon } from "@phosphor-icons/react";
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
@@ -44,6 +44,9 @@ function GoogleIcon() {
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo =
+    (location.state as { from?: string } | null)?.from ?? "/home";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -91,7 +94,7 @@ export function LoginPage() {
         return;
       }
       localStorage.setItem(TOKEN_KEY, data.token);
-      navigate("/home");
+      navigate(redirectTo, { replace: true });
     } catch {
       setFormError("Can't reach the server. Check your connection and try again.");
     } finally {
