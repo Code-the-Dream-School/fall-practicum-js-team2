@@ -13,6 +13,7 @@ import { PlanRoute } from "./pages/PlanRoute";
 import { LeaderboardPage } from "./pages/LeaderboardPage";
 import { CreateChallengePage } from "./pages/CreateChallengePage";
 import { JoinChallengePage } from "./pages/JoinChallengePage";
+import { JoinPrivateChallengePage } from "./pages/JoinPrivateChallengePage";
 import { LobbyPage } from "./pages/LobbyPage";
 import { RequireAuth } from "./components/auth/RequireAuth";
 import { YourActivityPage } from "./pages/YourActivityPage";
@@ -37,7 +38,10 @@ function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/challenges" element={<ChallengesPage />} />
         <Route path="/plan-route" element={<PlanRoute />} />
-        <Route path="/challenge-map" element={<Navigate to="/challenges" replace />} />
+        <Route
+          path="/challenge-map"
+          element={<Navigate to="/challenges" replace />}
+        />
         <Route path="/profile" element={""} />
         <Route
           path="/challenges/new"
@@ -64,9 +68,14 @@ function App() {
           }
         />
         <Route path="/challenges/:id/plan-route" element={<PlanRoute />} />
-        <Route path="/challenges/new" element={<CreateChallengePage />} />
-        <Route path="/challenges/join" element={<JoinChallengePage />} />
-        <Route path="/challenges/join/private" element={""} />
+        <Route
+          path="/challenges/join/private"
+          element={
+            <RequireAuth>
+              <JoinPrivateChallengePage />
+            </RequireAuth>
+          }
+        />
         <Route path="/challenges/:id/vote" element={<VotingPage />} />
         <Route
           path="/challenges/:id/leaderboard"
