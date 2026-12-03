@@ -43,11 +43,14 @@ export const ChallengesPage: React.FC = () => {
     useState<Challenge[]>(MOCK_CHALLENGES);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
+    const [joiningId, setJoiningId] = useState<number | string | null>(null);
 
     useEffect(() => {
         const API_Base = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
+        const token = localStorage.getItem("vango_token");
+        const headers: HeadersInit = token ? {Authorization: `Bearer ${token}`} : {};
         // This will attempt to fetch from backend API
-        fetch(`${API_Base}/api/games`)
+        fetch(`${API_Base}/api/games`, {headers})
         .then((res) => {
             if (!res.ok) throw new Error('Failed to load challenges.');
             return res.json();
@@ -72,9 +75,55 @@ export const ChallengesPage: React.FC = () => {
         });
     }, []);
 
-    const handleSelectChallenge = (id: number | string) => {
-        navigate('/plan-route', { state : {challengeId: id }});
+    const handleSelectChallenge = async (challenge: Challenge) => {
+        if (challenge.status === "COMPLETED") {
+            
+            navigate(`/challenges/${challenge.id}/leaderboard`);
+            return;
+        }
+        const token = localStorage.getItem("vango_token");
+
+        // if viewing offline/mock challenges without a token, navigate directly
+        if(!token || error) {
+            navigate(`/plan-route`, {
+                state: { challengeId: challenge.id}
+            });
+            return;
+        }
+        const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
+        setJoiningId(challenge.id);
+        setError(null);
+
+        try {
+            const response = await fetch(`${API_BASE}/api/games/join`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({ gameId: Number(challenge.id) }),
+            });
+
+            const result = await response.json();
+
+            // Navigate if joined OR if already a member of this lobby
+            if (
+                response.ok ||
+                result?.message === "You are already in this game lobby"
+            ) {
+                navigate('/plan-route', { state: { challengeId: challenge.id } });
+                return;
+            }
+
+            setError(result?.message || "Could not join this challenge lobby.");
+        } catch (err) {
+            console.error("Error joining challenge:", err);
+            setError("Could not connect to the server to join this lobby.");
+        } finally {
+            setJoiningId(null);
+        }
     };
+    
 
 return (
     <div className="challenges-page">
@@ -97,7 +146,8 @@ return (
             )}
             {/* Pass onSelect to challenge card */}
             {!isLoading && challenges.map((challenge) => (
-                <ChallengeLobbyCard key={challenge.id} challenge={challenge} onSelect={handleSelectChallenge}/>
+                <ChallengeLobbyCard key={challenge.id} challenge={challenge} onSelect={handleSelectChallenge}
+                isJoining={joiningId === challenge.id}/>
             ))}
             
         </section>
