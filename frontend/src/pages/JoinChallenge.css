@@ -1,0 +1,32 @@
+.join-challenge-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 40rem;
+  margin-inline: auto;
+  background-color: var(--color-background);
+  min-height: 100dvh;
+  color: var(--color-text);
+  --page-padding-x: var(--space-md);
+  padding: var(--space-lg) var(--page-padding-x) 0;
+  font-family: "Inter", sans-serif;
+
+  .join-challenge-page-canvas-tagline {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+    text-align: center;
+  }
+}
+
+.join-challenge-page-canvas {
+  width: 100%;
+  aspect-ratio: 368 / 240;
+  margin-inline: auto;
+}
+
+.join-challenge-page-lower-illustration {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+}
