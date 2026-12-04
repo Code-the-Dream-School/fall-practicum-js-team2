@@ -12,12 +12,14 @@ export function ChallengeFoundCard({ game }: ChallengeFoundCardProps) {
     new Date(game.endDate).getTime() - new Date(game.startDate).getTime();
   const durationHours = Math.round(durationMs / (1000 * 60 * 60));
   return (
-    <div>
-      <p>{game.privacy} Challenge</p>
-      <p>{game.lobbyName}</p>
-      <p>Draw a {word}</p>
-      <p>Plan a {word}-shaped route, then walk it or run it</p>
-      <p>
+    <div className="challenge-found-card">
+      <p className="challenge-found-card-label">{game.privacy} Challenge</p>
+      <h2 className="challenge-found-card-title">{game.lobbyName}</h2>
+      <h3 className="challenge-found-card-prompt">Draw a {word}</h3>
+      <p className="challenge-found-card-description">
+        Plan a {word}-shaped route, then walk it or run it
+      </p>
+      <p className="challenge-found-card-meta">
         {numOfParticipants} / {game.maxParticipants} players • {durationHours}
         -hour challenge
       </p>

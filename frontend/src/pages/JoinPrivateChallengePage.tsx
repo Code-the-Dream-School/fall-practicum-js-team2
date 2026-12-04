@@ -86,8 +86,8 @@ export function JoinPrivateChallengePage() {
       <BackLink pathDestination="/home" pathName="Home" />
 
       <PageHeader
-        title="Join a challenge"
-        subtitle="Enter the lobby code from your friend's invite."
+        title="Adventures are better with friends."
+        subtitle="Enter the invite code shared by your host."
       />
 
       <form className="create-challenge-form" onSubmit={handleFindChallenge}>
@@ -97,7 +97,7 @@ export function JoinPrivateChallengePage() {
           </p>
         ) : null}
         <label className="create-field">
-          Lobby code
+          Invite code
           <input
             type="text"
             name="joinCode"
@@ -119,16 +119,9 @@ export function JoinPrivateChallengePage() {
           variant="primary"
           disabled={submitting}
         >
-          {submitting ? "Joining..." : "Join lobby"}
+          {submitting ? "Joining..." : "Join Challenge"}
         </Button>
       )}
-
-      <ButtonLink
-        text="Browse public challenges"
-        variant="secondary"
-        path="/challenges"
-      />
-
       <BottomNav />
     </div>
   );
