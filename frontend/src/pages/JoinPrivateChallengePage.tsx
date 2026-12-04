@@ -10,6 +10,7 @@ import { fetchGameByJoinCode, joinGame } from "../api/games/join";
 import { AuthError, TOKEN_KEY } from "../lib/auth";
 import "./CreateChallenge.css";
 import type { FoundGame } from "../api/games/join";
+import { ChallengeFoundCard } from "../components/challenges/ChallengeFoundCard";
 
 export function JoinPrivateChallengePage() {
   const navigate = useNavigate();
@@ -107,10 +108,11 @@ export function JoinPrivateChallengePage() {
             placeholder="e.g. A1B2C3"
           />
         </label>
-        <Button type="submit"  disabled={submitting}>
+        <Button type="submit" disabled={submitting}>
           {submitting ? "Finding..." : "Find challenge"}
         </Button>
       </form>
+      {foundGame && <ChallengeFoundCard game={foundGame} />}
       {foundGame && (
         <Button
           onClick={handleJoinChallenge}
