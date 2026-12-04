@@ -122,8 +122,11 @@ export function CreateChallengePage() {
               <p className="create-join-code">{createdGame.joinCode}</p>
             </>
           ) : null}
-          <Button className="create-lobby-button" onClick={() => navigate("/plan-route")}>
-            Start drawing
+          <Button
+            className="create-lobby-button"
+            onClick={() => navigate(`/challenges/${createdGame.id}/lobby`)}
+          >
+            Open lobby
           </Button>
           <button
             type="button"

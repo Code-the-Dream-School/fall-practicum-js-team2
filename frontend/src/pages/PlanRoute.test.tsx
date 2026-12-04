@@ -1,8 +1,21 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { LatLng } from '../types/map'
 import { PlanRoute } from './PlanRoute'
+
+vi.mock('../components/common/BackLink', async () => {
+  const { Link } = await import('react-router-dom')
+  return {
+    BackLink: ({
+      pathDestination,
+      pathName,
+    }: {
+      pathDestination: string
+      pathName: string
+    }) => <Link to={pathDestination}>{pathName}</Link>,
+  }
+})
 
 vi.mock('../components/Map/ChallengeMap', () => ({
   ChallengeMap: ({
@@ -29,13 +42,19 @@ vi.mock('../components/Map/ChallengeMap', () => ({
   ),
 }))
 
-function renderPlanRoute() {
+function InGameStub() {
+  const { id } = useParams()
+  return <h1>In game {id}</h1>
+}
+
+function renderPlanRoute(path = '/challenges/42/plan-route') {
   return render(
-    <MemoryRouter initialEntries={['/plan-route']}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
+        <Route path="/challenges/:id/plan-route" element={<PlanRoute />} />
         <Route path="/plan-route" element={<PlanRoute />} />
-        <Route path="/challenges" element={<h1>Challenges</h1>} />
-        <Route path="/challenge-map" element={<h1>Challenge map</h1>} />
+        <Route path="/challenges/:id/lobby" element={<h1>Lobby</h1>} />
+        <Route path="/challenges/:id/in-game" element={<InGameStub />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -55,20 +74,28 @@ describe('PlanRoute', () => {
     expect(screen.getByRole('button', { name: 'Reset' })).toHaveProperty('disabled', true)
   })
 
-  it('links back to the challenge list', () => {
+  it('links back to the lobby for this challenge', () => {
     renderPlanRoute()
 
-    fireEvent.click(screen.getByRole('link', { name: 'Join a Challenge' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Lobby' }))
 
-    expect(screen.getByRole('heading', { name: 'Challenges' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Lobby' })).toBeTruthy()
   })
 
-  it('starts the walk from the planned route', () => {
+  it('starts the walk on the challenge map with the same game id', () => {
     renderPlanRoute()
 
     fireEvent.click(screen.getByRole('button', { name: 'Start walk' }))
 
-    expect(screen.getByRole('heading', { name: 'Challenge map' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'In game 42' })).toBeTruthy()
+  })
+
+  it('reads gameId from the query string on the legacy plan-route path', () => {
+    renderPlanRoute('/plan-route?gameId=7')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start walk' }))
+
+    expect(screen.getByRole('heading', { name: 'In game 7' })).toBeTruthy()
   })
 
   it('shows distance and time from the sketched strokes', () => {
