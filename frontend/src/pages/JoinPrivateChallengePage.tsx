@@ -6,17 +6,19 @@ import { BottomNav } from "../components/common/BottomNav";
 import { Button } from "../components/common/Button";
 import { ButtonLink } from "../components/common/ButtonLink";
 import { PageHeader } from "../components/common/PageHeader";
-import { fetchGameIdByJoinCode, joinGame } from "../api/games/join";
+import { fetchGameByJoinCode, joinGame } from "../api/games/join";
 import { AuthError, TOKEN_KEY } from "../lib/auth";
 import "./CreateChallenge.css";
+import type { FoundGame } from "../api/games/join";
 
 export function JoinPrivateChallengePage() {
   const navigate = useNavigate();
   const [joinCode, setJoinCode] = useState("");
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [foundGame, setFoundGame] = useState<FoundGame | null>(null);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleFindChallenge(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError("");
 
@@ -26,15 +28,22 @@ export function JoinPrivateChallengePage() {
       return;
     }
 
-    setSubmitting(true);
+    setSubmitting(true); // show loading
+
     try {
-      const gameId = await fetchGameIdByJoinCode(code);
-      await joinGame(gameId, code);
-      navigate(`/challenges/${gameId}/lobby`, { replace: true });
+      const game = await fetchGameByJoinCode(code); // fetch the game
+      setFoundGame(game);
+
+      // const gameId = await fetchGameIdByJoinCode(code);
+      // await joinGame(gameId, code);
+      // navigate(`/challenges/${gameId}/lobby`, { replace: true });
     } catch (error) {
       if (error instanceof AuthError) {
         localStorage.removeItem(TOKEN_KEY);
-        navigate("/login", { replace: true, state: { from: "/challenges/join/private" } });
+        navigate("/login", {
+          replace: true,
+          state: { from: "/challenges/join/private" },
+        });
         return;
       }
       setFormError(
@@ -45,15 +54,42 @@ export function JoinPrivateChallengePage() {
     }
   }
 
+  async function handleJoinChallenge() {
+    if (!foundGame) {
+      return;
+    }
+
+    const code = joinCode.trim();
+
+    try {
+      const id = foundGame.id;
+      await joinGame(id, code);
+      navigate(`/challenges/${id}/lobby`, { replace: true });
+    } catch (error) {
+      if (error instanceof AuthError) {
+        localStorage.removeItem(TOKEN_KEY);
+        navigate("/login", {
+          replace: true,
+          state: { from: "/challenges/join/private" },
+        });
+        return;
+      }
+      setFormError(
+        error instanceof Error ? error.message : "Could not join this lobby.",
+      );
+    }
+  }
+
   return (
     <div className="create-challenge-page">
       <BackLink pathDestination="/home" pathName="Home" />
+
       <PageHeader
         title="Join a challenge"
         subtitle="Enter the lobby code from your friend's invite."
       />
 
-      <form className="create-challenge-form" onSubmit={handleSubmit}>
+      <form className="create-challenge-form" onSubmit={handleFindChallenge}>
         {formError ? (
           <p className="create-form-error" role="alert">
             {formError}
@@ -71,10 +107,19 @@ export function JoinPrivateChallengePage() {
             placeholder="e.g. A1B2C3"
           />
         </label>
-        <Button type="submit" variant="primary" disabled={submitting}>
-          {submitting ? "Joining..." : "Join lobby"}
+        <Button type="submit"  disabled={submitting}>
+          {submitting ? "Finding..." : "Find challenge"}
         </Button>
       </form>
+      {foundGame && (
+        <Button
+          onClick={handleJoinChallenge}
+          variant="primary"
+          disabled={submitting}
+        >
+          {submitting ? "Joining..." : "Join lobby"}
+        </Button>
+      )}
 
       <ButtonLink
         text="Browse public challenges"
