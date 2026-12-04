@@ -6,6 +6,9 @@ import {BottomNav} from '../components/common/BottomNav';
 import {BackLink} from '../components/common/BackLink';
 import { Button } from '../components/common/Button';
 import { PageHeader } from '../components/common/PageHeader';
+import { joinGame } from '../api/games/join';
+import { apiUrl } from '../api/client';
+import { AuthError, authHeaders, getAuthToken, TOKEN_KEY } from '../lib/auth';
 
 const MOCK_CHALLENGES: Challenge[] = [
     {
@@ -45,25 +48,24 @@ export const ChallengesPage: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [joiningId, setJoiningId] = useState<number | string | null>(null);
 
+    const [joinError, setJoinError] = useState<string | null>(null);
+
     useEffect(() => {
-        const API_Base = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
-        const token = localStorage.getItem("vango_token");
-        const headers: HeadersInit = token ? {Authorization: `Bearer ${token}`} : {};
-        // This will attempt to fetch from backend API
-        fetch(`${API_Base}/api/games`, {headers})
+        fetch(apiUrl('/api/games'), { headers: authHeaders() })
+
         .then((res) => {
             if (!res.ok) throw new Error('Failed to load challenges.');
             return res.json();
         })
-        // Extract array from result.data
-        .then((result) => {
-        if (result.success && Array.isArray(result.data)) {
-            setChallenges(result.data);}
-            else if (Array.isArray(result)) {
-                setChallenges(result); }
-                else { 
-                    throw new Error('Unexpected response format');}
-                    setError(null);
+        .then((result: { success?: boolean; data?: Challenge[] } | Challenge[]) => {
+            if (!Array.isArray(result) && result.success && Array.isArray(result.data)) {
+                setChallenges(result.data);
+            } else if (Array.isArray(result)) {
+                setChallenges(result);
+            } else {
+                throw new Error('Unexpected response format');
+            }
+            setError(null);
         })
         .catch((err) => {
             console.error(err);
@@ -75,50 +77,38 @@ export const ChallengesPage: React.FC = () => {
         });
     }, []);
 
-    const handleSelectChallenge = async (challenge: Challenge) => {
-        if (challenge.status === "COMPLETED") {
-            
+const handleSelectChallenge = async (challenge: Challenge) => {
+        if (challenge.status === 'COMPLETED') {
             navigate(`/challenges/${challenge.id}/leaderboard`);
             return;
         }
-        const token = localStorage.getItem("vango_token");
 
-        // if viewing offline/mock challenges without a token, navigate directly
-        if(!token || error) {
-            navigate(`/plan-route`, {
-                state: { challengeId: challenge.id}
-            });
+        setJoinError(null);
+        if (!getAuthToken()) {
+            navigate('/login', { state: { from: `/challenges/${challenge.id}/lobby` } });
             return;
         }
-        const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
+        const numericId = Number(challenge.id);
+        if (!Number.isFinite(numericId)) {
+            setJoinError('This challenge could not be joined.');
+            return;
+        }
         setJoiningId(challenge.id);
-        setError(null);
-
         try {
-            const response = await fetch(`${API_BASE}/api/games/join`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({ gameId: Number(challenge.id) }),
-            });
-
-            const result = await response.json();
-
-            // Navigate if joined OR if already a member of this lobby
-            if (
-                response.ok ||
-                result?.message === "You are already in this game lobby"
-            ) {
-                navigate('/plan-route', { state: { challengeId: challenge.id } });
+            await joinGame(numericId);
+            navigate(`/challenges/${numericId}/lobby`);
+        } catch (joinErr) {
+            if (joinErr instanceof AuthError) {
+                localStorage.removeItem(TOKEN_KEY);
+                navigate('/login', { state: { from: `/challenges/${challenge.id}/lobby` } });
                 return;
             }
+            setJoinError(
+                joinErr instanceof Error
+                    ? joinErr.message
+                    : 'Could not join this lobby.',
+            );
 
-            setError(result?.message || "Could not join this challenge lobby.");
-        } catch (err) {
-            console.error("Error joining challenge:", err);
-            setError("Could not connect to the server to join this lobby.");
         } finally {
             setJoiningId(null);
         }
@@ -134,6 +124,7 @@ return (
         <section className="challenges-feed">
             {isLoading && <p>Loading challenges...</p>}
             {error && <p className="error-banner">{error}</p>}
+            {joinError && <p className="error-banner">{joinError}</p>}
 
             {/* Empty State */}
             {!isLoading && challenges.length === 0 && (
@@ -146,8 +137,12 @@ return (
             )}
             {/* Pass onSelect to challenge card */}
             {!isLoading && challenges.map((challenge) => (
-                <ChallengeLobbyCard key={challenge.id} challenge={challenge} onSelect={handleSelectChallenge}
-                isJoining={joiningId === challenge.id}/>
+<ChallengeLobbyCard
+                    key={challenge.id}
+                    challenge={challenge}
+                    onSelect={joiningId === challenge.id ? undefined : handleSelectChallenge}
+                    isJoining={joiningId === challenge.id}
+                />
             ))}
             
         </section>

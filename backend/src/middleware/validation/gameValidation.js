@@ -15,6 +15,10 @@ const joinGameSchema = Joi.object({
   joinCode: Joi.string().trim().uppercase().optional(),
 }); 
 
+const setReadySchema = Joi.object({
+  ready: Joi.boolean().required(),
+});
+
 const submitDrawingSchema = Joi.array().items(
   Joi.object({
     lat: Joi.number().min(-90).max(90).required(),
@@ -37,6 +41,13 @@ const validateJoinGame = (req, res, next) => {
     next();
 };
 
+const validateSetReady = (req, res, next) => {
+    const { error, value } = setReadySchema.validate(req.body);
+    if (error) return res.status(400).json({ success: false, message: error.message });
+    req.body = value;
+    next();
+};
+
 const validateSubmitDrawing = (req, res, next) => {
     const dataToValidate = req.body.coordinates || req.body;
     const { error, value } = submitDrawingSchema.validate(dataToValidate);
@@ -48,5 +59,6 @@ const validateSubmitDrawing = (req, res, next) => {
 module.exports = {
   validateCreateGame,
   validateJoinGame,
+  validateSetReady,
   validateSubmitDrawing,
 }
