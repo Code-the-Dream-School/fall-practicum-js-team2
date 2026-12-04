@@ -97,11 +97,10 @@ function renderActiveChallenge(state: LoadState) {
       const playerCount = state.game.participants.length;
 
       return (
-        // TODO: /challenges/:id route doesn't exist yet (add in App.tsx)
         <HomeActiveChallengeCard
           title={state.game.lobbyName}
           playerCount={playerCount}
-          path={`/challenges/${state.game.id}`}
+          path={`/challenges/${state.game.id}/lobby`}
           privacy={privacyLabels[state.game.privacy]}
         />
       );
