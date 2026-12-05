@@ -9,7 +9,7 @@ import { Button } from '../components/common/Button';
 import { PageHeader } from '../components/common/PageHeader';
 import { joinGame } from '../api/games/join';
 import { apiUrl } from '../api/client';
-import { AuthError, getAuthToken, TOKEN_KEY } from '../lib/auth';
+import { AuthError, authHeaders, getAuthToken, TOKEN_KEY } from '../lib/auth';
 
 const MOCK_CHALLENGES: Challenge[] = [
     {
@@ -62,7 +62,7 @@ export const ChallengesPage: React.FC = () => {
     }, [location.pathname, location.state, navigate]);
 
     useEffect(() => {
-        fetch(apiUrl('/api/games'))
+        fetch(apiUrl('/api/games'), { headers: authHeaders() })
         .then((res) => {
             if (!res.ok) throw new Error('Failed to load challenges.');
             return res.json();
