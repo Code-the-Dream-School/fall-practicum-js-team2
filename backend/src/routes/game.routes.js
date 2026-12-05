@@ -11,6 +11,7 @@ const {
     getGameStatus,
     getDrawings,
     getVotes,
+    castVote,
     getGameByJoinCode,
     setReady,
     start,
@@ -24,11 +25,13 @@ const {
     validateJoinGame,
     validateSetReady,
     validateSubmitDrawing, 
+    validateCastVote,
 } = require('../middleware/validation/gameValidation');
 
 router.post("/create", requireAuth, validateCreateGame, create);
 router.post("/join", requireAuth, validateJoinGame, join);
 router.post("/:id/submit", requireAuth, validateSubmitDrawing, submitDrawing);
+router.post("/:id/vote", requireAuth, validateCastVote, castVote);
 router.post("/:id/start", requireAuth, start);
 router.post("/:id/leave", requireAuth, leave);
 router.post("/:id/cancel", requireAuth, cancel);
