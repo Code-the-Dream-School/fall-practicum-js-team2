@@ -610,6 +610,66 @@ async function getVotes(req, res, next) {
     }
 }
 
+async function castVote( req, res, next ) {
+    try {
+        const gameId = Number(req.params.id);
+        const userId = Number(req.userId);
+        const { targetParticipantId } = req.body;
+
+        const game = await prisma.game.findUnique({
+            where: { id: gameId },
+        });
+        if (!game) {
+            return res.status(404).json({
+                message: "Game lobby not found"
+            });
+        }
+        if (game.status === "CANCELLED") {
+            return res.status(400).json({
+                message: "This challenge was cancelled"
+            });
+        }
+        if(new Date() > game.voteEndDate) {
+            return res.status(400).json({ message: "Voting has closed for this challenge" });
+        }
+        const voter = await prisma.participant.findFirst({
+            where: {gameId, userId},
+        });
+        if (!voter) {
+            return res.status(403).json({message: "You must join this lobby before voting"});
+        }
+        const target = await prisma.participant.findFirst({
+            where: { id: Number(targetParticipantId), gameId },
+        });
+        if (!target) {
+            return res.status(404).json({
+                message: "Target participant not found in this game"
+            });
+        }
+        if (voter.id === target.id) {
+            return res.status(400).json({ message: "You cannot vote for your own drawing."});
+        }
+        const vote = await prisma.vote.create({
+            data: {
+                voterParticipant: voter.id,
+                targetParticipant: target.id,
+            },
+        });
+        return res.status(201).json({
+            success: true,
+            message: "Vote submitted successfully", 
+            data: vote,
+        });
+    } catch (error) {
+        if (error.code === "P2002") {
+            return res.status(400).json({
+                success: false,
+                message: "You have already voted in this challenge",
+            });
+        }
+        next(error);
+    }
+}
 async function getGameByJoinCode(req, res, next) {
     try {
         const joinCode = req.params.joinCode.trim().toUpperCase();
@@ -1032,6 +1092,7 @@ module.exports = {
     getParticipatingGames,
     getDrawings,
     getVotes,
+    castVote,
     getGameByJoinCode,
     setReady,
     start,
