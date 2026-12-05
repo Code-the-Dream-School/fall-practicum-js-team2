@@ -114,13 +114,16 @@ export function JoinPrivateChallengePage() {
       </form>
       {foundGame && <ChallengeFoundCard game={foundGame} players={players} />}
       {foundGame && (
-        <Button
-          onClick={handleJoinChallenge}
-          variant="primary"
-          disabled={submitting}
-        >
-          {submitting ? "Joining..." : "Join Challenge"}
-        </Button>
+        <>
+          <p className="join-private-note">Joining takes you to the lobby. Your activity won’t start yet.</p>
+          <Button
+            onClick={handleJoinChallenge}
+            variant="primary"
+            disabled={submitting}
+          >
+            {submitting ? "Joining..." : "Join Challenge"}
+          </Button>
+        </>
       )}
       <BottomNav />
     </div>
