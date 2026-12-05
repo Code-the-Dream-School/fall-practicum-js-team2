@@ -8,7 +8,7 @@ import { Button } from '../components/common/Button';
 import { PageHeader } from '../components/common/PageHeader';
 import { joinGame } from '../api/games/join';
 import { apiUrl } from '../api/client';
-import { AuthError, getAuthToken, TOKEN_KEY } from '../lib/auth';
+import { AuthError, authHeaders, getAuthToken, TOKEN_KEY } from '../lib/auth';
 
 const MOCK_CHALLENGES: Challenge[] = [
     {
@@ -47,10 +47,12 @@ export const ChallengesPage: React.FC = () => {
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
     const [joiningId, setJoiningId] = useState<number | string | null>(null);
+
     const [joinError, setJoinError] = useState<string | null>(null);
 
     useEffect(() => {
-        fetch(apiUrl('/api/games'))
+        fetch(apiUrl('/api/games'), { headers: authHeaders() })
+
         .then((res) => {
             if (!res.ok) throw new Error('Failed to load challenges.');
             return res.json();
@@ -75,25 +77,30 @@ export const ChallengesPage: React.FC = () => {
         });
     }, []);
 
-    const handleSelectChallenge = async (id: number | string) => {
-        setJoinError(null);
-        if (!getAuthToken()) {
-            navigate('/login', { state: { from: `/challenges/${id}/lobby` } });
+const handleSelectChallenge = async (challenge: Challenge) => {
+        if (challenge.status === 'COMPLETED') {
+            navigate(`/challenges/${challenge.id}/leaderboard`);
             return;
         }
-        const numericId = Number(id);
+
+        setJoinError(null);
+        if (!getAuthToken()) {
+            navigate('/login', { state: { from: `/challenges/${challenge.id}/lobby` } });
+            return;
+        }
+        const numericId = Number(challenge.id);
         if (!Number.isFinite(numericId)) {
             setJoinError('This challenge could not be joined.');
             return;
         }
-        setJoiningId(id);
+        setJoiningId(challenge.id);
         try {
             await joinGame(numericId);
             navigate(`/challenges/${numericId}/lobby`);
         } catch (joinErr) {
             if (joinErr instanceof AuthError) {
                 localStorage.removeItem(TOKEN_KEY);
-                navigate('/login', { state: { from: `/challenges/${id}/lobby` } });
+                navigate('/login', { state: { from: `/challenges/${challenge.id}/lobby` } });
                 return;
             }
             setJoinError(
@@ -101,10 +108,12 @@ export const ChallengesPage: React.FC = () => {
                     ? joinErr.message
                     : 'Could not join this lobby.',
             );
+
         } finally {
             setJoiningId(null);
         }
     };
+    
 
 return (
     <div className="challenges-page">
@@ -128,10 +137,11 @@ return (
             )}
             {/* Pass onSelect to challenge card */}
             {!isLoading && challenges.map((challenge) => (
-                <ChallengeLobbyCard
+<ChallengeLobbyCard
                     key={challenge.id}
                     challenge={challenge}
                     onSelect={joiningId === challenge.id ? undefined : handleSelectChallenge}
+                    isJoining={joiningId === challenge.id}
                 />
             ))}
             
