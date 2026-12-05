@@ -49,10 +49,21 @@ const validateSetReady = (req, res, next) => {
 };
 
 const validateSubmitDrawing = (req, res, next) => {
-    const dataToValidate = req.body.coordinates || req.body;
-    const { error, value } = submitDrawingSchema.validate(dataToValidate);
-    if (error) return res.status(400).json({ success: false, message: error.message });
-    req.body = value;
+    const isArrayBody = Array.isArray(req.body);
+    const dataToValidate = isArrayBody ? req.body : req.body.coordinates;
+    const {error, value} = submitDrawingSchema.validate(dataToValidate);
+    if (error) 
+      return res.status(400).json({success: false, message: error.message});
+
+    const rawDistance = isArrayBody ? 0 : Number(req.body.distance ?? 0);
+    const distance = Number.isFinite(rawDistance) && rawDistance >= 0 ? rawDistance : 0;
+    const promptName = !isArrayBody && typeof req.body.promptName === "string" ? req.body.promptName.trim().slice(0,50)
+    : undefined;
+    req.body = {
+      coordinates: value,
+      distance,
+      promptName,
+    };
     next();
 };
 
