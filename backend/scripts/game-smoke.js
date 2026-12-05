@@ -182,7 +182,6 @@ async function main() {
       const guest = Array.isArray(guestReady.data.data?.participants)
         ? guestReady.data.data.participants.find((player) => player.isHost === false)
         : null;
-      console.log("Is ready? : " + guest?.isReady);
       check(
         'PATCH /api/games/:id/ready sets guest readiness (200)',
         guestReady.status === 200 && guest?.isReady === true,
