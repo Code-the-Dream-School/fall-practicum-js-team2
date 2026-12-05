@@ -396,15 +396,6 @@ async function getGameStatus(req, res, next) {
                 id: gameId,
             },
             include: {
-                lobbyName: true,
-                privacy: true,
-                pictionaryWord: true,
-                joinCode: true,
-                status: true,
-                startDate: true,
-                endDate: true,
-                voteEndDate: true,
-                maxParticipants: true,
                 host: {
                     select: {
                         id: true,
