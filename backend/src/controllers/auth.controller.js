@@ -155,6 +155,37 @@ async function me(req, res) {
     return res.status(500).json({ error: 'Something went wrong. Please try again.' });
   }
 }
+// PATCH/api/auth/me (requires a valid token; updates the logged-in user's email)
+async function updateProfile(req, res) {
+  const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+
+  if (!email) {
+    return res.status(400).json({error: 'Email is required.'});
+
+  }
+  if(!isValidEmail(email)) {
+    return res.status(400).json({error: 'Please provide a valid email address.'});
+  }
+  try {
+    const updatedUser = await prisma.user.update({
+      where: { id: req.userId },
+      data: { email },
+    });
+    return res.json({user: publicUser(updatedUser),token: signToken(updatedUser) });
+  } catch (err) {
+    // P2002 = unique constraint violation (email already taken by another account)
+    if(err.code === 'P2002') {
+      return res 
+      .status(409)
+      .json({error: 'An account with this email already exists.'});
+    }
+    if (err.code ==='P2025') {
+      return res.status(404).json({ error: 'User not found.'});
+    }
+    console.error('updatedProfile failed:', err);
+    return res.status(500).json({ error: 'Something went wrong. Please try again.'});
+  }
+}
 
 // POST /api/auth/logout
 // Tokens are stateless, so logging out means the client discards its
@@ -242,4 +273,4 @@ async function resetPassword(req, res) {
   }
 }
 
-module.exports = { register, login, googleLogin, me, logout, forgotPassword, resetPassword };
+module.exports = { register, login, googleLogin, me, updateProfile, logout, forgotPassword, resetPassword };
