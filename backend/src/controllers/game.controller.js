@@ -43,7 +43,7 @@ async function create(req, res, next) {
                 pictionaryWord: finalPrompt,
                 maxParticipants: finalPlayerLimit,
                 status: "ACTIVE",
-                
+                hostId: creatorId,
                 participants: {
                     create: {
                         userId: Number(creatorId)
@@ -396,6 +396,12 @@ async function getGameStatus(req, res, next) {
                 id: gameId,
             },
             include: {
+                host: {
+                    select: {
+                        id: true,
+                        name: true,
+                    },
+                },
                 participants: {
                     orderBy: { id: "asc" },
                     include: {
@@ -535,7 +541,23 @@ async function getGameByJoinCode(req, res, next) {
                 joinCode
             },
             include: {
-                participants: true
+                host: {
+                    select: {
+                        id: true,
+                        name: true,
+                    },
+                },
+                participants: {
+                    orderBy: { id: "asc" },
+                    include: {
+                        user: {
+                            select: {
+                                id: true,
+                                name: true,
+                            },
+                        },
+                    },
+                }
             }
         });
 
