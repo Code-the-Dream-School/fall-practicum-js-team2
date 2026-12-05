@@ -129,7 +129,7 @@ export const RoutePreviewPage: React.FC = () => {
             <section className="preview-card-section" aria-label="Route Voting Preview">
                 <article className="preview-vote-card">
                     <div className="preview-image-container">
-                        {svgPoints ? (<svg viewBox="0 0 320 220" className="preview-route-svg" role="img" aria-lable="Route entry preview drawing">
+                        {svgPoints ? (<svg viewBox="0 0 320 220" className="preview-route-svg" role="img" aria-label="Route entry preview drawing">
                             <polyline points={svgPoints} fill="none" stroke="var(--color-accent)" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round"/>
                         </svg>) : ( <img src={routeImage} alt="Route entry preview" className="preview-image" />
                         )}
