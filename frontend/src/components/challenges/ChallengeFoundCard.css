@@ -41,3 +41,13 @@
   font-weight: 600;
   color: var(--color-text);
 }
+
+.challenge-found-card-host {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+.challenge-found-card-players {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}

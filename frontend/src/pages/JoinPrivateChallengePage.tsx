@@ -10,6 +10,8 @@ import { AuthError, TOKEN_KEY } from "../lib/auth";
 import "./CreateChallenge.css";
 import type { FoundGame } from "../api/games/join";
 import { ChallengeFoundCard } from "../components/challenges/ChallengeFoundCard";
+import { fetchLobby } from "../api/games/lobby";
+import type { LobbyApiPlayer } from "../api/games/lobby.types";
 
 export function JoinPrivateChallengePage() {
   const navigate = useNavigate();
@@ -17,6 +19,7 @@ export function JoinPrivateChallengePage() {
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [foundGame, setFoundGame] = useState<FoundGame | null>(null);
+  const [players, setPlayers] = useState<LobbyApiPlayer[]>([]);
 
   async function handleFindChallenge(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -28,15 +31,13 @@ export function JoinPrivateChallengePage() {
       return;
     }
 
-    setSubmitting(true); // show loading
+    setSubmitting(true);
 
     try {
-      const game = await fetchGameByJoinCode(code); // fetch the game
+      const game = await fetchGameByJoinCode(code);
+      const lobby = await fetchLobby(String(game.id), code);
+      setPlayers(lobby.participants);
       setFoundGame(game);
-
-      // const gameId = await fetchGameIdByJoinCode(code);
-      // await joinGame(gameId, code);
-      // navigate(`/challenges/${gameId}/lobby`, { replace: true });
     } catch (error) {
       if (error instanceof AuthError) {
         localStorage.removeItem(TOKEN_KEY);
@@ -107,11 +108,11 @@ export function JoinPrivateChallengePage() {
             placeholder="e.g. A1B2C3"
           />
         </label>
-        <Button type="submit" disabled={submitting}>
+        <Button type="submit" disabled={submitting} variant="secondary">
           {submitting ? "Finding..." : "Find challenge"}
         </Button>
       </form>
-      {foundGame && <ChallengeFoundCard game={foundGame} />}
+      {foundGame && <ChallengeFoundCard game={foundGame} players={players} />}
       {foundGame && (
         <Button
           onClick={handleJoinChallenge}
