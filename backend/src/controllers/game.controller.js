@@ -438,6 +438,49 @@ async function getGameStatus(req, res, next) {
     }
 }
 
+async function getParticipatingGames(req, res, next) {
+    try {
+        const userId = Number(req.userId);
+
+        const participatingGames = await prisma.game.findMany({
+            where: {
+                participants: {
+                    some: {
+                        userId: userId,
+                    },
+                },
+            },
+            include: {
+                host: {
+                    select: { id: true, name: true },
+                },
+                participants: {
+                    include: {
+                        user: {
+                            select: { id: true, name: true },
+                        },
+                    },
+                },
+            },
+            orderBy: {
+                startDate: 'desc',
+            },
+        });
+
+        if (participatingGames.length === 0) {
+            return res.status(200).json({ message: "You are not in any games" });
+        }
+
+        return res.status(200).json({
+            success: true,
+            data: participatingGames.map(formatLobbyGame),
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
+
 async function getDrawings(req, res, next) {
     try {
         const gameId = Number(req.params.id);
@@ -956,6 +999,7 @@ module.exports = {
     getOpenGames,
     getPrivateGames,
     getGameStatus,
+    getParticipatingGames,
     getDrawings,
     getVotes,
     getGameByJoinCode,
