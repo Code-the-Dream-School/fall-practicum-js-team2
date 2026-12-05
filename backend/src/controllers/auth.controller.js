@@ -1,6 +1,8 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const prisma = require('../config/prisma');
+const crypto = require('crypto');
+const GoogleAuth = require('../utils/googleAuth');
 
 const SALT_ROUNDS = 10;
 const TOKEN_TTL = '7d';
@@ -82,6 +84,40 @@ async function register(req, res) {
   }
 }
 
+// POST /api/auth/googleLogin
+async function googleLogin(req, res) {
+  const authorizationCode = typeof req.body.code === 'string' ? req.body.code : '';
+  if (!authorizationCode) {
+    return res.status(400).json({ error: 'Authorization code is required.' });
+  }
+
+  try {
+    const googleUser = await GoogleAuth.verifyCode(authorizationCode);
+    const email = googleUser.email.trim().toLowerCase();
+    const name = (googleUser.name?.trim() || email.split('@')[0]).slice(0, 30);
+
+    let user = await prisma.user.findUnique({
+      where: { email },
+    });
+
+    if (!user) {
+      const randomPassword = crypto.randomBytes(32).toString('hex');
+      const hashedPassword = await bcrypt.hash(randomPassword, SALT_ROUNDS);
+      user = await prisma.user.create({
+        data: {
+          email, 
+          name, 
+          hashedPassword,
+        },
+      });
+    }
+    return res.json({ user: publicUser(user), token: signToken(user) });
+  } catch(error) {
+      console.error('Google authentication error:', error.message || error);
+      return res.status(401).json({ error: 'Google authentication failed.' });
+  }
+}
+
 // POST /api/auth/login
 async function login(req, res) {
   const email =
@@ -94,7 +130,7 @@ async function login(req, res) {
 
   try {
     const user = await prisma.user.findUnique({ where: { email } });
-    const hash = user ? user.hashedPassword : DUMMY_PASSWORD_HASH;
+    const hash = user && user.hashedPassword ? user.hashedPassword : DUMMY_PASSWORD_HASH;
     const passwordMatches = await bcrypt.compare(password, hash);
     if (!user || !passwordMatches) {
       return res.status(401).json({ error: 'Invalid email or password.' });
@@ -119,6 +155,37 @@ async function me(req, res) {
     return res.status(500).json({ error: 'Something went wrong. Please try again.' });
   }
 }
+// PATCH/api/auth/me (requires a valid token; updates the logged-in user's email)
+async function updateProfile(req, res) {
+  const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+
+  if (!email) {
+    return res.status(400).json({error: 'Email is required.'});
+
+  }
+  if(!isValidEmail(email)) {
+    return res.status(400).json({error: 'Please provide a valid email address.'});
+  }
+  try {
+    const updatedUser = await prisma.user.update({
+      where: { id: req.userId },
+      data: { email },
+    });
+    return res.json({user: publicUser(updatedUser),token: signToken(updatedUser) });
+  } catch (err) {
+    // P2002 = unique constraint violation (email already taken by another account)
+    if(err.code === 'P2002') {
+      return res 
+      .status(409)
+      .json({error: 'An account with this email already exists.'});
+    }
+    if (err.code ==='P2025') {
+      return res.status(404).json({ error: 'User not found.'});
+    }
+    console.error('updatedProfile failed:', err);
+    return res.status(500).json({ error: 'Something went wrong. Please try again.'});
+  }
+}
 
 // POST /api/auth/logout
 // Tokens are stateless, so logging out means the client discards its
@@ -127,6 +194,7 @@ function logout(req, res) {
   return res.json({ message: 'Logged out.' });
 }
 
+module.exports = { register, login, me, logout, googleLogin };
 // POST /api/auth/forgot-password
 // Always answers with the same generic message, whether or not the
 // email is registered, so this endpoint never reveals which emails
@@ -205,4 +273,4 @@ async function resetPassword(req, res) {
   }
 }
 
-module.exports = { register, login, me, logout, forgotPassword, resetPassword };
+module.exports = { register, login, googleLogin, me, updateProfile, logout, forgotPassword, resetPassword };
