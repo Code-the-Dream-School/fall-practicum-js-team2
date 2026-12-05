@@ -14,12 +14,31 @@ import swanImg from '../assets/featured-heart-route.png';
 import {PageHeader} from '../components/common/PageHeader';
 import {Button} from '../components/common/Button';
 
+// Shared Auth/API helpers
+import { apiUrl } from '../api/client';
+import { authHeaders, getAuthToken, getUserIdFromToken, jsonAuthHeaders } from '../lib/auth';
+import type {RoutePoint} from '../components/voting/DrawingVoteCard';
+
+interface BackendDrawingItem {
+    id: number;
+    participantId: number;
+    distance?: number;
+    coordinates?: RoutePoint[];
+    participant?: {
+        user?: {
+            id: number;
+            name: string;
+        };
+    };
+}
+
 // Mock timestamps for development
 const MOCK_VOTING_ENDS_AT = new Date(Date.now() + 5 * 60 * 1000);
 const MOCK_DRAWING_ENDS_AT = new Date(Date.now() - 1000);
 
 export const VotingPage: React.FC = () => {
     const {id} = useParams<{ id: string}>();
+    const gameId = id ?? '1';
     const navigate = useNavigate();
 
     const [challengeTitle, setChallengeTitle] = useState<string>('Weekend sketch walk');
@@ -28,10 +47,10 @@ export const VotingPage: React.FC = () => {
     const [hasVoted, setHasVoted] = useState<boolean>(false);
     const [currentParticipantId] = useState<number>(10);
     const [warningMessage, setWarningMessage] = useState<string | null>(null);
-
+    const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
     // Timestamps ready for backend
     const [drawingEndsAt] = useState<Date>(MOCK_DRAWING_ENDS_AT);
-    const [votingEndsAt] = useState<Date>(MOCK_VOTING_ENDS_AT);
+    const [votingEndsAt, setVotingEndsAt] = useState<Date>(MOCK_VOTING_ENDS_AT);
 
     const [timeLeft, setTimeLeft] = useState<number>(() => {
         const diff = Math.floor((MOCK_VOTING_ENDS_AT.getTime() - Date.now()) / 1000);
@@ -41,25 +60,55 @@ export const VotingPage: React.FC = () => {
     // checking if voting has started
     const isVotingOpen = drawingEndsAt.getTime() <= votingEndsAt.getTime();
 
-    // Fetch Live challenge title and prompt word
+    // Fetch Live challenge 
     useEffect(() => {
-        const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
-        fetch(`${API_BASE}/api/games/${id ?? '1'}`)
-        .then ((res) => (res.ok ? res.json() : null ))
-        .then ((result) => {
-            if (result?.success && result?.data) {
-                if(result.data.lobbyName) {
-                    setChallengeTitle(result.data.lobbyName);
+        // Load live challenge title, prompt word, and voting deadline
+        fetch(apiUrl(`/api/games/${gameId}`), { headers: authHeaders() })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((result) => {
+                if (result?.success && result?.data) {
+                    if (result.data.lobbyName) {
+                        setChallengeTitle(result.data.lobbyName);
+                    }
+                    if (result.data.pictionaryWord) {
+                        setPromptWord(result.data.pictionaryWord);
+                    }
+                    if (result.data.voteEndDate) {
+                        setVotingEndsAt(new Date(result.data.voteEndDate));
+                    }
                 }
-                if (result.data.pictionaryWord) {
-                    setPromptWord(result.data.pictionaryWord);
+            })
+            .catch((err) => {
+                console.warn("Could not load challenge status, using fallback", err);
+            });
+
+        // Load live submitted drawings (when logged in)
+        const token = getAuthToken();
+        if (!token) return;
+
+        fetch(apiUrl(`/api/games/${gameId}/drawings`), { headers: authHeaders() })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((result) => {
+                if (result?.success && Array.isArray(result.data) && result.data.length > 0) {
+                    const liveDrawings: SubmittedDrawing[] = (
+                        result.data as BackendDrawingItem[]
+                    ).map((d) => ({
+                        id: d.id,
+                        participantId: d.participantId,
+                        userId: d.participant?.user?.id,
+                        participantName: d.participant?.user?.name ?? 'Runner',
+                        imageUrl: heartImg,
+                        coordinates: Array.isArray(d.coordinates) ? d.coordinates : undefined,
+                        distanceKm:
+                            typeof d.distance === 'number' ? `${d.distance.toFixed(1)} mi` : undefined,
+                    }));
+                    setDrawings(liveDrawings);
                 }
-            }
-        })
-        .catch((err) => {
-            console.warn("Could not load challenge status, using fallback", err);
-        });
-    }, [id]);
+            })
+            .catch((err) => {
+                console.warn("Could not load submitted drawings, using fallback", err);
+            });
+    }, [gameId]);
     
     // Live Timer
     useEffect(() => {
@@ -91,7 +140,7 @@ export const VotingPage: React.FC = () => {
 
     // sample drawings
 
-    const [drawings] = useState<SubmittedDrawing[]>
+    const [drawings, setDrawings] = useState<SubmittedDrawing[]>
     ([
         {
             id: 1,
@@ -120,10 +169,13 @@ export const VotingPage: React.FC = () => {
         if (hasVoted) return;
         //Prevent voting for your own drawing
         const clickedDrawing = drawings.find((d) => d.id === drawingId);
-        if (clickedDrawing?.participantId === currentParticipantId) {
+        const currentUserId = getUserIdFromToken();
+        const isOwnDrawing = (currentUserId !== null && clickedDrawing?.userId === currentUserId) || 
+        (currentUserId === null && clickedDrawing?.participantId === currentParticipantId);
+
+        if (isOwnDrawing) {
             setWarningMessage("You cannot vote for your own drawing.");
-            //clear message after 3 sec
-            setTimeout(() => setWarningMessage(null), 3500);
+            setTimeout(() => setWarningMessage(null),3500);
             return;
         }
         //Clear any previous warning
@@ -133,30 +185,57 @@ export const VotingPage: React.FC = () => {
         setSelectedDrawingId((prev) => (prev === drawingId ? null : drawingId));
     };
 
-    const handleSubmitVote = () => {
-        if (!selectedDrawingId) return;
+    const handleSubmitVote = async () => {
+        if (!selectedDrawingId || isSubmitting) return;
 
         const selectedDrawing = drawings.find((d) => d.id === selectedDrawingId);
         if (!selectedDrawing) return;
 
-        console.log(`Casting vote in game #${id ?? '1'} : targetParticipantId is ${selectedDrawing.participantId} (${selectedDrawing.participantName})`);
+        const token = getAuthToken();
 
-        // Note: fetch call once backend is ready this will replace above console.log
-        // const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
-        // const token = localStorage.getItem("vango_token");
-        // const response = await fetch(`${API_BASE}/api/games/${id ?? '1'}/vote` , {
-        //             method: 'POST',
-        //             headers: { 'Content-Type' : 'application/json',
-        //             Authorization: `Bearer ${token}`, },
-        //             body: JSON.stringify({ targetParticipantId:selectedDrawing.participantId,}),
+        // Offline mock preview when not logged in
+        if (!token) {
+            setHasVoted(true);
+            setTimeout(() => {
+                navigate(`/challenges/${gameId}/leaderboard`);
+            }, 800);
+            return;
+        }
 
-        // });
-        
+        setIsSubmitting(true);
+        setWarningMessage(null);
 
-        setHasVoted(true);
+        try {
+            const response = await fetch(apiUrl(`/api/games/${gameId}/vote`), {
+                method: 'POST',
+                headers: jsonAuthHeaders(),
+                body: JSON.stringify({
+                    targetParticipantId: selectedDrawing.participantId,
+                }),
+            });
 
-        setTimeout(() => {navigate(`/challenges/${id ?? '1'}/leaderboard`);
-    }, 800);
+            const result = await response.json().catch(() => ({}));
+
+            if (
+                response.ok ||
+                result?.message === 'You have already voted in this challenge'
+            ) {
+                setHasVoted(true);
+                setTimeout(() => {
+                    navigate(`/challenges/${gameId}/leaderboard`);
+                }, 800);
+                return;
+            }
+
+            setWarningMessage(
+                result?.message || result?.error || 'Could not submit your vote.'
+            );
+        } catch (err) {
+            console.error('Error submitting vote:', err);
+            setWarningMessage('Could not connect to the server to submit your vote.');
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -211,9 +290,9 @@ export const VotingPage: React.FC = () => {
 
         {/* Vote button */}
         <div className="voting-actions-bar">
-            <Button type="button" variant="primary" disabled={!selectedDrawingId || hasVoted || timeLeft === 0}
+            <Button type="button" variant="primary" disabled={!selectedDrawingId || hasVoted || isSubmitting || timeLeft === 0}
             onClick={handleSubmitVote}>
-                {hasVoted ? 'Vote Submitted!' : 'Submit Vote'}
+                {hasVoted ? 'Vote Submitted!' : isSubmitting ? 'Submitting...' : 'Submit Vote'}
             </Button>
         </div>
         </>
