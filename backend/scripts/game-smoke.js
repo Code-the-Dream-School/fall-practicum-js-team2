@@ -182,6 +182,7 @@ async function main() {
       const guest = Array.isArray(guestReady.data.data?.participants)
         ? guestReady.data.data.participants.find((player) => player.isHost === false)
         : null;
+      console.log("Is ready? : " + guest?.isReady);
       check(
         'PATCH /api/games/:id/ready sets guest readiness (200)',
         guestReady.status === 200 && guest?.isReady === true,
@@ -345,6 +346,10 @@ async function main() {
         `got ${privateMember.status}`,
       );
     }
+
+    // Get participating games
+    const participatingRes = await call(`/api/games/participating`, { token: hostToken });
+    check('GET /api/games/participating get participating games (200)', participatingRes.status === 200, `got ${participatingRes.status}`);
 
     // Get drawings of joined game
     const drawingRes = await call(`/api/games/${createdGameId}/drawings`, { token: hostToken });
