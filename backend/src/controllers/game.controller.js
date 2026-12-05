@@ -373,7 +373,7 @@ function formatLobbyGame(game) {
         hostUserId,
         host: game.host ?? null,
         participants: sortedParticipants.map((participant) => {
-            const isHost = hostParticipant?.id === participant.id;
+            const isHost = hostUserId === participant.userId;
             return {
                 participantId: participant.id,
                 userId: participant.userId,
@@ -437,6 +437,49 @@ async function getGameStatus(req, res, next) {
         next(error);
     }
 }
+
+async function getParticipatingGames(req, res, next) {
+    try {
+        const userId = Number(req.userId);
+
+        const participatingGames = await prisma.game.findMany({
+            where: {
+                participants: {
+                    some: {
+                        userId: userId,
+                    },
+                },
+            },
+            include: {
+                host: {
+                    select: { id: true, name: true },
+                },
+                participants: {
+                    include: {
+                        user: {
+                            select: { id: true, name: true },
+                        },
+                    },
+                },
+            },
+            orderBy: {
+                startDate: 'desc',
+            },
+        });
+
+        if (participatingGames.length === 0) {
+            return res.status(200).json({ message: "You are not in any games" });
+        }
+
+        return res.status(200).json({
+            success: true,
+            data: participatingGames.map(formatLobbyGame),
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
 
 async function getDrawings(req, res, next) {
     try {
@@ -616,8 +659,7 @@ async function start(req, res, next) {
             });
         }
 
-        const host = game.participants[0];
-        if (!host || host.userId !== userId) {
+        if (!game.hostId || game.hostId !== userId) {
             return res.status(403).json({
                 success: false,
                 message: "Only the host can start this challenge",
@@ -718,8 +760,7 @@ async function setReady(req, res, next) {
             });
         }
 
-        const host = game.participants[0];
-        if (host && host.userId === userId) {
+        if (game.hostId === userId) {
             return res.status(403).json({
                 success: false,
                 message: "The host is always ready",
@@ -785,8 +826,7 @@ async function leave(req, res, next) {
             });
         }
 
-        const host = game.participants[0];
-        if (host && host.userId === userId) {
+        if (game.hostId === userId) {
             return res.status(403).json({
                 success: false,
                 message: "The host must cancel the lobby instead of leaving",
@@ -835,8 +875,7 @@ async function cancel(req, res, next) {
             });
         }
 
-        const host = game.participants[0];
-        if (!host || host.userId !== userId) {
+        if (!game.hostId || game.hostId !== userId) {
             return res.status(403).json({
                 success: false,
                 message: "Only the host can cancel this challenge",
@@ -956,6 +995,7 @@ module.exports = {
     getOpenGames,
     getPrivateGames,
     getGameStatus,
+    getParticipatingGames,
     getDrawings,
     getVotes,
     getGameByJoinCode,
