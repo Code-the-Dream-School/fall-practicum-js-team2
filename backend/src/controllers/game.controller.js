@@ -355,7 +355,7 @@ function canViewGameLobby(game, userId, joinCodeQuery) {
 
 function formatLobbyGame(game) {
     const sortedParticipants = [...game.participants].sort((a, b) => a.id - b.id);
-    const hostParticipant = sortedParticipants[0] ?? null;
+    const hostUserId = game.hostId ?? sortedParticipants[0]?.userId ?? null;
 
     return {
         id: game.id,
@@ -370,7 +370,8 @@ function formatLobbyGame(game) {
         endDate: game.endDate,
         voteEndDate: game.voteEndDate,
         currentParticipants: sortedParticipants.length,
-        hostUserId: hostParticipant?.userId ?? null,
+        hostUserId,
+        host: game.host ?? null,
         participants: sortedParticipants.map((participant) => {
             const isHost = hostParticipant?.id === participant.id;
             return {
