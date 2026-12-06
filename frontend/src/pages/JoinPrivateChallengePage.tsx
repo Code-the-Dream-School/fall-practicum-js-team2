@@ -35,6 +35,10 @@ export function JoinPrivateChallengePage() {
 
     try {
       const game = await fetchGameByJoinCode(code);
+      if (game.status !== "ACTIVE") {
+        setFormError("This challenge is no longer active.");
+        return;
+      }
       const lobby = await fetchLobby(String(game.id), code);
       setPlayers(lobby.participants);
       setFoundGame(game);
