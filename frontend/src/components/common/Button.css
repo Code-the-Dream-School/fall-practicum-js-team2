@@ -16,6 +16,11 @@
     filter: brightness(1.1);
   }
 
+  &.button-secondary {
+    background-color: var(--color-card-background-secondary);
+    color: var(--color-text);
+  }
+
   /* Must stay after :hover */
   &:disabled {
     opacity: 0.5;
