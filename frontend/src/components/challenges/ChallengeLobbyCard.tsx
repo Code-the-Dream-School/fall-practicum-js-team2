@@ -7,17 +7,23 @@ import "./ChallengeLobbyCard.css"
 
 export interface Challenge {
   id: number | string;
+  lobbyName?: string;
   pictionaryWord: string;
   status: "ACTIVE" | "COMPLETED" | "CANCELLED";
-  privacy: "PUBLIC" | "PRIVATE";
+  privacy: "PUBLIC" | "PRIVATE"| "SOLO";
   difficulty?: "EASY" | "MEDIUM" | "HARD";
   endDate?: string;
   participantsCount?: number;
+  maxParticipants?: number;
+  _count?: {
+    participants: number;
+  };
 }
 
 interface ChallengeLobbyCardProps {
   challenge: Challenge;
-  onSelect?: (id: number | string) => void;
+  onSelect?: (challenge: Challenge) => void;
+  isJoining?: boolean;
 }
 
 const PROMPT_IMAGES: Record<string, string> = {
@@ -42,9 +48,14 @@ string {
 export const ChallengeLobbyCard: React.FC<ChallengeLobbyCardProps> = ({
   challenge,
   onSelect,
+  isJoining = false,
 }) => {
   const normalizedWord = challenge.pictionaryWord.toLowerCase();
   const thumbnailImg = PROMPT_IMAGES[normalizedWord];
+  const playerCount = challenge.participantsCount ?? challenge._count?.participants ?? 1;
+  const playerText = challenge.maxParticipants ? `${playerCount}/${challenge.maxParticipants} players` :
+  `${playerCount} ${playerCount === 1 ? "player" : "players"}`;
+  const privacyText = challenge.privacy === "PUBLIC" ? "Public lobby" : challenge.privacy === "SOLO" ? "Solo challenge" : "Private lobby";
 
   return (
     <article className="challenge-lobby-card">
@@ -62,9 +73,7 @@ export const ChallengeLobbyCard: React.FC<ChallengeLobbyCardProps> = ({
       {/* Player count, Privacy and Timer */}
       <div className="challenge-lobby-card-meta">
         <span className="challenge-lobby-card-details">
-          
-          {challenge.participantsCount ?? 1} players ·{" "}
-          {challenge.privacy === "PUBLIC" ? "Public" : "Private"} lobby
+          {playerText} · {privacyText}
         </span>
         <span className="challenge-lobby-card-timer">
           ⏱️{formatTimeLeft(challenge.endDate)}  
@@ -83,20 +92,29 @@ export const ChallengeLobbyCard: React.FC<ChallengeLobbyCardProps> = ({
       )}
 
       <div className="challenge-lobby-card-body">
-        <p className="challenge-lobby-card-prompt-text">
-          Prompt: <strong>"{challenge.pictionaryWord}"</strong>
-        </p>
-      </div>
-      {/* No styles yet; hook for footer layout if more actions are added */}
-      <div className="challenge-lobby-card-footer"> 
-        <Button
-          variant="primary"
-          disabled={challenge.status === "CANCELLED"}
-          onClick={() => onSelect?.(challenge.id)}
-        >
-          {challenge.status === "CANCELLED" ? "Cancelled" : "View Lobby"}
-        
-        </Button>
+      {challenge.lobbyName && (
+        <h3 className="challenge-lobby-card-title">{challenge.lobbyName}</h3>
+      )}
+      <p className="challenge-lobby-card-prompt-text">
+        Prompt: <strong>"{challenge.pictionaryWord}"</strong>
+      </p>
+    </div>
+    {/* No styles yet; hook for footer layout if more actions are added */}
+    <div className="challenge-lobby-card-footer">
+      <Button
+        variant="primary"
+        disabled={challenge.status === "CANCELLED" || isJoining}
+        onClick={() => onSelect?.(challenge)}
+      >
+        {challenge.status === "CANCELLED"
+          ? "Cancelled"
+          : challenge.status === "COMPLETED"
+            ? "View Results"
+            : isJoining
+              ? "Joining..."
+              : "View Lobby"}
+      </Button>
+    
       </div>
     </article>
   );
