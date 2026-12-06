@@ -4,7 +4,6 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
 
-const helloRoutes = require('./routes/hello.routes');
 const gameRouter = require("./routes/game.routes");
 const authRoutes = require('./routes/auth.routes');
 const userRoutes = require('./routes/user.routes');
@@ -15,7 +14,26 @@ const app = express();
 
 // Security & best‑practice middleware
 app.use(helmet());
-app.use(cors());
+const allowedOrigins = [
+  'http://localhost:5173', // Local Vite frontend
+  process.env.FRONTEND_URL, 
+].filter(Boolean);
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      // Allow requests with no Origin header (Postman, curl, smoke tests)
+      if (!origin) return callback(null, true);
+
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error(`Origin ${origin} not allowed by CORS`));
+    },
+    credentials: true,
+  })
+);
 app.use(express.json());
 app.use(morgan('dev'));
 
