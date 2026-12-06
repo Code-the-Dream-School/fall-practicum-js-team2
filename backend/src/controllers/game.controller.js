@@ -649,12 +649,20 @@ async function castVote( req, res, next ) {
         if (voter.id === target.id) {
             return res.status(400).json({ message: "You cannot vote for your own drawing."});
         }
-        const vote = await prisma.vote.create({
-            data: {
-                voterParticipant: voter.id,
-                targetParticipant: target.id,
-            },
-        });
+        const [vote] = await prisma.$transaction([
+            prisma.vote.create({
+                data: {
+                    voterParticipant: voter.id,
+                    targetParticipant: target.id,
+                },
+            }),
+            prisma.participant.update({
+                where: { id: target.id },
+                data: {
+                    score: { increment: 100 },
+                },
+            }),
+        ]);
         return res.status(201).json({
             success: true,
             message: "Vote submitted successfully", 
@@ -670,6 +678,7 @@ async function castVote( req, res, next ) {
         next(error);
     }
 }
+
 async function getGameByJoinCode(req, res, next) {
     try {
         const joinCode = req.params.joinCode.trim().toUpperCase();
