@@ -131,21 +131,21 @@ export const LeaderboardPage: React.FC = () => {
                 <div className="podium-column podium-second">
                     <span className="podium-rank">2nd</span>
                     <span className="podium-name">{secondPlace.participantName}</span>
-                    <span className="podium-votes">{secondPlace.votes} {secondPlace.votes === 1 ? 'vote' : 'votes'} votes</span>
+                    <span className="podium-votes">{secondPlace.votes} {secondPlace.votes === 1 ? 'vote' : 'votes'}</span>
                 </div>
                 )}
                 {firstPlace && (
                 <div className="podium-column podium-first">
                     <span className="podium-rank">1st</span>
                     <span className="podium-name">{firstPlace.participantName}</span>
-                    <span className="podium-votes">{firstPlace.votes} {firstPlace.votes === 1 ? 'vote' : 'votes'} votes</span>
+                    <span className="podium-votes">{firstPlace.votes} {firstPlace.votes === 1 ? 'vote' : 'votes'}</span>
                 </div>
                 )}
                 {thirdPlace && (
                 <div className="podium-column podium-third">
                     <span className="podium-rank">3rd</span>
                     <span className="podium-name">{thirdPlace.participantName}</span>
-                    <span className="podium-votes">{thirdPlace.votes} {thirdPlace.votes === 1 ? 'vote' : 'votes'} votes</span>
+                    <span className="podium-votes">{thirdPlace.votes} {thirdPlace.votes === 1 ? 'vote' : 'votes'}</span>
                 </div>
                 )}
 
@@ -157,7 +157,7 @@ export const LeaderboardPage: React.FC = () => {
                     <div key={participant.participantId} className="participant-row">
                         <span className="participant-rank">#{participant.rank}</span>
                         <span className="participant-name">{participant.participantName}</span>
-                        <span className="participant-votes">{participant.votes} {participant.votes === 1 ? 'vote' : 'votes'} votes</span>
+                        <span className="participant-votes">{participant.votes} {participant.votes === 1 ? 'vote' : 'votes'}</span>
                     </div>
                 ))}
             </section>
