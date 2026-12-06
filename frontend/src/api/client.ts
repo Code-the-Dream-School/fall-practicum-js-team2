@@ -1,6 +1,13 @@
 import { AuthError, authHeaders, TOKEN_KEY } from "../lib/auth";
 
-export const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
+const envUrl = import.meta.env.VITE_API_URL;
+
+if (!envUrl && !import.meta.env.DEV) {
+  console.error("VITE_API_URL is not set. API requests will fail.");
+}
+
+export const API_BASE = envUrl ?? (import.meta.env.DEV ? "http://localhost:8080" : "");
+
 
 export function apiUrl(path: string): string {
   const base = API_BASE.replace(/\/$/, "");
