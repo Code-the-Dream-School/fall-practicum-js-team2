@@ -6,6 +6,7 @@ import { PageHeader } from '../components/common/PageHeader'
 import { ChallengeMap } from '../components/Map/ChallengeMap'
 import type { LatLng } from '../types/map'
 import { routeLengthKm } from '../utils/geoUtils'
+import { clearLiveSession } from '../utils/liveSession'
 import './PlanRoute.css'
 
 const MILES_PER_KM = 0.621371
@@ -44,6 +45,7 @@ export function PlanRoute() {
   }
 
   const startWalk = () => {
+    clearLiveSession(gameId)
     navigate(`/challenges/${gameId}/in-game`, {
       state: { strokes, prompt },
     })

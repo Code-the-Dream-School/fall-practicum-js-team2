@@ -7,6 +7,7 @@ const rateLimit = require('express-rate-limit');
 const helloRoutes = require('./routes/hello.routes');
 const gameRouter = require("./routes/game.routes");
 const authRoutes = require('./routes/auth.routes');
+const userRoutes = require('./routes/user.routes');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/error-handler');
 
@@ -27,6 +28,7 @@ app.use(limiter);
 // Routes
 app.use('/api/hello', helloRoutes);
 app.use('/api/games', gameRouter);
+app.use('/api/users', userRoutes);
 app.use('/api/auth', authRoutes);
 
 // Root route

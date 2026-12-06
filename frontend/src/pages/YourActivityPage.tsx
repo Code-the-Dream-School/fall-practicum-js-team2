@@ -5,25 +5,24 @@ import {BackLink} from "../components/common/BackLink";
 import {PageHeader} from "../components/common/PageHeader";
 import {Button} from "../components/common/Button";
 import {BottomNav} from "../components/common/BottomNav";
+import { fetchDrawings } from "../api/games/drawings";
+import { LiveWalkMap } from "../components/Map/LiveWalkMap";
+import { loadLiveSession } from "../utils/liveSession";
+import { recordedPolyline, type SavedActivity } from "../utils/liveRoute";
 import featuredHeartRoute from "../assets/featured-heart-route.png";
-import {apiUrl} from "../api/client";
-import {authHeaders, getAuthToken, getUserIdFromToken, jsonAuthHeaders} from "../lib/auth";
+
+import "./LiveChallenge.css";
+import { apiUrl } from "../api/client";
+import {
+    authHeaders,
+    getAuthToken,
+    getUserIdFromToken,
+    jsonAuthHeaders,
+} from "../lib/auth";
 
 interface RoutePoint {
     lat: number;
     lng: number;
-}
-
-interface BackendDrawingItem {
-    id: number;
-    distance?: number;
-    coordinates?: RoutePoint[];
-    participant?: {
-    user?: {
-        id: number;
-        name: string;
-    };
-    };
 }
 
 const FALLBACK_COORDINATES: RoutePoint[] = [
@@ -36,28 +35,6 @@ function parseDistanceMiles(distanceStr: string): number {
     return Number.isFinite(numeric) && numeric >= 0 ? numeric : 0;
 }
 
-function buildSvgPoints(coords: RoutePoint[]): string {
-    if (coords.length < 2) return "";
-    const lats = coords.map((p) => p.lat);
-    const lngs = coords.map((p) => p.lng);
-    const minLat = Math.min(...lats);
-    const maxLat = Math.max(...lats);
-    const minLng = Math.min(...lngs);
-    const maxLng = Math.max(...lngs);
-    const latSpan = maxLat - minLat || 0.001;
-    const lngSpan = maxLng - minLng || 0.001;
-    const pad = 28;
-    const width = 320 - pad * 2;
-    const height = 280 - pad * 2;
-
-    return coords
-    .map((p) => {
-        const x = pad + ((p.lng - minLng) / lngSpan) * width;
-        const y = pad + ((maxLat - p.lat) / latSpan) * height;
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
-        })
-    .join(" ");
-}
 
 export const YourActivityPage: React.FC = () => {
     const {id} = useParams<{ id: string }>();
@@ -66,26 +43,24 @@ export const YourActivityPage: React.FC = () => {
     const location = useLocation();
 
 
-const state = location.state as | {
-    routeImage?: string;
-    distance?: string;
-    duration?: string;
-    prompt?: string;
-    coordinates?: RoutePoint[];
-    strokes?: RoutePoint [][];
-} | undefined;
+    const state = location.state as
+    | (SavedActivity & { routeImage?: string; coordinates?: RoutePoint[] })
+    | undefined;
 
-const passedImage = state?.routeImage;
-const initialCoords: RoutePoint[] = state?.coordinates && state.coordinates.length >= 2
-? state.coordinates : state?.strokes ? state.strokes.flat() : [];
+    const passedImage = state?.routeImage;
+    const savedPath = recordedPolyline(state?.recordedPath ?? state?.coordinates);
 
-// user greeting
-const [userName, setUserName] = useState<string>("friend");
+  // user greeting
+    const [userName, setUserName] = useState<string>("friend");
+    const [drawingPath, setDrawingPath] = useState<typeof savedPath>([]);
 
-// Route Image state
-const [routeImage] = useState<string>(passedImage || featuredHeartRoute); 
-const [routeCoordinates, setRouteCoordinates] = useState<RoutePoint []>(initialCoords);
-
+  // Route Image / Live Map state
+    const [routeImage] = useState<string>(passedImage || featuredHeartRoute);
+    const routePath = savedPath.length >= 2 ? savedPath : drawingPath;
+    const routeCoordinates: RoutePoint[] = routePath.map(([lat, lng]) => ({
+    lat,
+    lng,
+    }));
 // Route Stats
 const [distance, setDistance] = useState<string>(state?.distance || "3.2 mi");
 const [duration] = useState<string>(state?.duration || "42 min");
@@ -103,7 +78,7 @@ useEffect(() => {
 
     const currentUserId = getUserIdFromToken();
 
-    // 1. Load signed-in user's name
+// 1. Load signed-in user's name
     fetch(apiUrl("/api/auth/me"), { headers: authHeaders() })
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
@@ -127,39 +102,24 @@ useEffect(() => {
         console.warn("Could not load challenge prompt:", err);
         });
 
-// Backend Load user's existing submitted drawing for this challenge
-    async function fetchDrawing(){
-    try {
-        const response = await fetch (apiUrl(`/api/games/${gameId}/drawings`),
-        { headers: authHeaders()}
-        );
-        if (!response.ok) return;
+    // 3. Load user's existing submitted drawing if no live path was passed
+    if (!id || savedPath.length >= 2) return;
 
-        const result = await response.json();
-        if (result.success && Array.isArray(result.data) && currentUserId) {
-            const myDrawing = (result.data as BackendDrawingItem[]).find(
-            (d) => d.participant?.user?.id === currentUserId
-            );
-        if (myDrawing) {
-            if (
-            Array.isArray(myDrawing.coordinates) &&
-            myDrawing.coordinates.length >= 2 
-            ) {
-            const savedCoords = myDrawing.coordinates;
-            setRouteCoordinates((prev) => prev.length >= 2 ? prev : savedCoords );
-            }
-            if (typeof myDrawing.distance === "number" && myDrawing.distance > 0) {
-            setDistance(`${myDrawing.distance.toFixed(1)} mi`);
-            }
-        }
-        }
-    } catch (error) {
-        console.error("Error fetching drawing:", error);
-    }
-    }
-    fetchDrawing();
+    void fetchDrawings(id)
+        .then((drawings) => {
+        const mine =
+            drawings.find((drawing) => drawing.participant?.user?.id === currentUserId) ??
+            drawings[0];
+        const line = recordedPolyline(mine?.coordinates);
+        if (line.length >= 2) setDrawingPath(line);
 
-}, [gameId]);
+        const savedDistance = (mine as { distance?: number } | undefined)?.distance;
+        if (typeof savedDistance === "number" && savedDistance > 0) {
+            setDistance(`${savedDistance.toFixed(1)} mi`);
+        }
+        })
+        .catch(() => undefined);
+    }, [gameId, id, savedPath.length]);
 
 // Submit for vote
 const handleSubmitForVote = async () => {   
@@ -196,7 +156,7 @@ const handleSubmitForVote = async () => {
         return;
         }
 
-        setErrorMessage(result?.message || "Could not submit your route.");
+        setErrorMessage(result?.message || result?.error || "Could not submit your route.");
         } catch (error) {
         console.error("Error submitting drawing:", error);
         setErrorMessage("Could not connect to the server to submit your route.");
@@ -244,7 +204,7 @@ const handleKeepPrivate = async () => {
 
         const result = await response.json().catch(() => ({}));
         if (!response.ok) {
-        setErrorMessage(result?.message || "Could not save private route.");
+        setErrorMessage(result?.message || result?.error || "Could not save private route.");
         return;
         }
 
@@ -258,7 +218,6 @@ const handleKeepPrivate = async () => {
     }
     };
 
-    const svgPoints = !passedImage ? buildSvgPoints(routeCoordinates) : "";
 
 return (
     <div className="activity-page">
@@ -276,27 +235,15 @@ return (
             subtitle="Your route is ready to submit." />
         </div>
 
-        {/* Route Visual: Passed Image -> Live GPS SVG -> Sample Fallback */}
-        <div className="activity-image-container">{svgPoints ? (
-            <svg
-            viewBox="0 0 320 280"
-            className="activity-route-svg"
-            role="img"
-            aria-label="Completed GPS route drawing"
-            >
-            <polyline 
-                points={svgPoints}
-                fill="none"
-                stroke="var(--color-accent)"
-                strokeWidth="6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-            />
-            </svg>
-        ) : (
-            <img src={routeImage} alt="Completed GPS route" className="activity-route-image"/>
-        )}
+        {/* Route Visual: Live Recorded Map -> Sample Fallback */}
+        <div className="activity-image-container">
+            {routePath.length >= 2 ? (
+                <LiveWalkMap paused plannedRoute={state?.plannedStrokes ?? []} initialPath={routePath} />
+            ) : (
+                <img src={routeImage} alt="Completed GPS route" className="activity-route-image" />
+            )}
         </div>
+
         {/* Route Stats */}
         <section className="activity-stats-grid" aria-label="Route Statistics">
             <div className="activity-stat-card">
@@ -310,7 +257,12 @@ return (
         </section>
 
         {/* Action Buttons */}
-        <section className="activity-actions" aria-label="Activity Actions">           
+        <section className="activity-actions" aria-label="Activity Actions">
+            {id && loadLiveSession(id) ? (
+                <Button className="btn-preview-entry" onClick={() => navigate(`/challenges/${id}/in-game`)}>
+                    Resume walk
+                </Button>
+            ) : null}
             <Button className="btn-preview-entry" onClick={handlePreview}>Preview your entry</Button>
             <Button className="btn-keep-private" onClick={handleKeepPrivate} disabled={isSavingPrivate || isSubmitting}>
                 {isSavingPrivate ? "Saving..." : "Keep private"}</Button>

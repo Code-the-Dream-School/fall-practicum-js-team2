@@ -48,6 +48,17 @@
     display: block;
 }
 
+.activity-image-container .live-map {
+    height: 100%;
+    width: 100%;
+    border-radius: 12px;
+}
+
+.activity-image-container .leaflet-container {
+    height: 100% !important;
+    width: 100% !important;
+}
+
 /* Side by Side stats */
 .activity-stats-grid {
     display: grid;

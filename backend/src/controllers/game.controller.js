@@ -311,56 +311,90 @@ async function savePrivateDrawing(req, res, next){
 async function getOpenGames(req, res, next) {
     try {
         const today = new Date();
-        
+        const userId = req.userId ?
+        Number(req.userId) : null;
+
+        // Logged-in users see all open public games + any game they participate in 
+        const whereClause = userId ? {
+            OR: [
+                {
+                    status: "ACTIVE",
+                    privacy: "PUBLIC",
+                    endDate: { gt: today}
+                },
+                {
+                    participants: {
+                        some: {userId}
+                    }
+                }
+            ]
+        } : {
+            status: "ACTIVE",
+            privacy: "PUBLIC",
+            endDate: {gt: today}
+        };
+
         const openGames = await prisma.game.findMany({
-            where: {
-                status: "ACTIVE",
-                privacy: "PUBLIC",
-                endDate: {
-                    gt: today
+            where: whereClause,
+            include: {
+                _count:{
+                    select: {participants: true}
                 }
             },
             orderBy: {
                 startDate: 'desc'
             }
         });
-
+        const formattedGames = openGames.map((game) => ({
+            ...game,
+            participantsCount: game._count.participants,
+        }));
         return res.status(200).json({
-            success:true, 
-            data: openGames
+            success: true,
+            data: formattedGames
         });
-
     } catch (error) {
         next(error);
     }
 }
+    async function getPrivateGames(req, res, next) {
+        try{
+            const today = new Date();
+            const userId = Number(req.userId);
 
-async function getPrivateGames(req, res, next) {
-    try {
-        const today = new Date();
-        
-        const privateGames = await prisma.game.findMany({
-            where: {
-                status: "ACTIVE",
-                privacy: "PRIVATE",
-                endDate: {
-                    gt: today
+            const privateGames = await prisma.game.findMany({
+                where: {
+                    status: "ACTIVE",
+                    privacy: "PRIVATE",
+                    endDate: {
+                        gt: today
+                    },
+                    participants: {
+                        some: {userId}
+                    }
+                },
+                include: {
+                    _count: {
+                        select: {participants: true}
+                    }
+                },
+                orderBy: {
+                    startDate: 'desc'
                 }
-            },
-            orderBy: {
-                startDate: 'desc'
-            }
-        });
+            });
+            const formattedGames = privateGames.map((game) => ({
+                ...game,
+                participantsCount: game._count.participants,
+            }));
 
-        return res.status(200).json({
-            success:true, 
-            data: privateGames
-        });
-
-    } catch (error) {
-        next(error);
+            return res.status(200).json({
+                success: true,
+                data: formattedGames
+            });
+        } catch (error) {
+            next(error);
+        }
     }
-}
 
 function normalizeJoinCode(code) {
     if (code === undefined || code === null) return "";
@@ -573,6 +607,66 @@ async function getVotes(req, res, next) {
     }
 }
 
+async function castVote( req, res, next ) {
+    try {
+        const gameId = Number(req.params.id);
+        const userId = Number(req.userId);
+        const { targetParticipantId } = req.body;
+
+        const game = await prisma.game.findUnique({
+            where: { id: gameId },
+        });
+        if (!game) {
+            return res.status(404).json({
+                message: "Game lobby not found"
+            });
+        }
+        if (game.status === "CANCELLED") {
+            return res.status(400).json({
+                message: "This challenge was cancelled"
+            });
+        }
+        if(new Date() > game.voteEndDate) {
+            return res.status(400).json({ message: "Voting has closed for this challenge" });
+        }
+        const voter = await prisma.participant.findFirst({
+            where: {gameId, userId},
+        });
+        if (!voter) {
+            return res.status(403).json({message: "You must join this lobby before voting"});
+        }
+        const target = await prisma.participant.findFirst({
+            where: { id: Number(targetParticipantId), gameId },
+        });
+        if (!target) {
+            return res.status(404).json({
+                message: "Target participant not found in this game"
+            });
+        }
+        if (voter.id === target.id) {
+            return res.status(400).json({ message: "You cannot vote for your own drawing."});
+        }
+        const vote = await prisma.vote.create({
+            data: {
+                voterParticipant: voter.id,
+                targetParticipant: target.id,
+            },
+        });
+        return res.status(201).json({
+            success: true,
+            message: "Vote submitted successfully", 
+            data: vote,
+        });
+    } catch (error) {
+        if (error.code === "P2002") {
+            return res.status(400).json({
+                success: false,
+                message: "You have already voted in this challenge",
+            });
+        }
+        next(error);
+    }
+}
 async function getGameByJoinCode(req, res, next) {
     try {
         const joinCode = req.params.joinCode.trim().toUpperCase();
@@ -992,6 +1086,7 @@ module.exports = {
     getGameStatus,
     getDrawings,
     getVotes,
+    castVote,
     getGameByJoinCode,
     setReady,
     start,

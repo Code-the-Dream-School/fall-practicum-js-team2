@@ -18,7 +18,9 @@ const joinGameSchema = Joi.object({
 const setReadySchema = Joi.object({
   ready: Joi.boolean().required(),
 });
-
+const castVoteSchema = Joi.object({
+  targetParticipantId: Joi.number().integer().min(1).required(),
+});
 const submitDrawingSchema = Joi.array().items(
   Joi.object({
     lat: Joi.number().min(-90).max(90).required(),
@@ -47,6 +49,14 @@ const validateSetReady = (req, res, next) => {
     req.body = value;
     next();
 };
+const validateCastVote = (req, res, next) => {
+  const { error, value } = castVoteSchema.validate(req.body);
+  if (error) return res.status(400).json({
+    success: false, message: error.message 
+  });
+  req.body = value;
+  next();
+};
 
 const validateSubmitDrawing = (req, res, next) => {
     const isArrayBody = Array.isArray(req.body);
@@ -72,4 +82,5 @@ module.exports = {
   validateJoinGame,
   validateSetReady,
   validateSubmitDrawing,
+  validateCastVote,
 }
