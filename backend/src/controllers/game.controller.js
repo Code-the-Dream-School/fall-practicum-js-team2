@@ -454,7 +454,7 @@ function formatLobbyGame(game) {
         hostUserId,
         host: game.host ?? null,
         participants: sortedParticipants.map((participant) => {
-            const isHost = hostParticipant?.id === participant.id;
+            const isHost = hostUserId === participant.id;
             return {
                 participantId: participant.id,
                 userId: participant.userId,
