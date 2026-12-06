@@ -43,7 +43,7 @@ async function create(req, res, next) {
                 pictionaryWord: finalPrompt,
                 maxParticipants: finalPlayerLimit,
                 status: "ACTIVE",
-                
+                hostId: creatorId,
                 participants: {
                     create: {
                         userId: Number(creatorId)
@@ -436,7 +436,7 @@ function canViewGameLobby(game, userId, joinCodeQuery) {
 
 function formatLobbyGame(game) {
     const sortedParticipants = [...game.participants].sort((a, b) => a.id - b.id);
-    const hostParticipant = sortedParticipants[0] ?? null;
+    const hostUserId = game.hostId ?? sortedParticipants[0]?.userId ?? null;
 
     return {
         id: game.id,
@@ -451,9 +451,10 @@ function formatLobbyGame(game) {
         endDate: game.endDate,
         voteEndDate: game.voteEndDate,
         currentParticipants: sortedParticipants.length,
-        hostUserId: hostParticipant?.userId ?? null,
+        hostUserId,
+        host: game.host ?? null,
         participants: sortedParticipants.map((participant) => {
-            const isHost = hostParticipant?.id === participant.id;
+            const isHost = hostUserId === participant.id;
             return {
                 participantId: participant.id,
                 userId: participant.userId,
@@ -477,6 +478,12 @@ async function getGameStatus(req, res, next) {
                 id: gameId,
             },
             include: {
+                host: {
+                    select: {
+                        id: true,
+                        name: true,
+                    },
+                },
                 participants: {
                     orderBy: { id: "asc" },
                     include: {
@@ -676,7 +683,23 @@ async function getGameByJoinCode(req, res, next) {
                 joinCode
             },
             include: {
-                participants: true
+                host: {
+                    select: {
+                        id: true,
+                        name: true,
+                    },
+                },
+                participants: {
+                    orderBy: { id: "asc" },
+                    include: {
+                        user: {
+                            select: {
+                                id: true,
+                                name: true,
+                            },
+                        },
+                    },
+                }
             }
         });
 
@@ -1019,14 +1042,7 @@ async function update(req, res, next) {
         const { lobbyName, status, endDate, pictionaryWord, maxParticipants } = req.body;
 
         const game = await prisma.game.findUnique({
-            where: { id: gameId },
-            include: {
-                participants: {
-                    orderBy: {
-                        id: 'asc'
-                    }
-                }
-            }
+            where: { id: gameId }
         });
 
         if (!game) {
@@ -1036,9 +1052,7 @@ async function update(req, res, next) {
             });
         }
 
-        //First participant is the creator
-        const creatorParticipant = game.participants[0];
-        if (!creatorParticipant || creatorParticipant.userId !== userId) {
+        if (!game.hostId || game.hostId !== userId) {
             return res.status(403).json({
                 success: false,
                 message: "Forbidden, only the game owner can make changes to this lobby"
@@ -1055,7 +1069,7 @@ async function update(req, res, next) {
         const updateData = {};
         if (lobbyName !== undefined) updateData.lobbyName = lobbyName;
         if (status !== undefined) updateData.status = status;
-        if (endDate !== undefined) updateData.endDate = endDate;
+        if (endDate !== undefined) updateData.endDate = new Date(endDate);;
         if (pictionaryWord !== undefined) updateData.pictionaryWord = pictionaryWord;
         if (maxParticipants !== undefined) updateData.maxParticipants = maxParticipants;
 
