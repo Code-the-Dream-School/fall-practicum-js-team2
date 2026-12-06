@@ -5,7 +5,13 @@ import {BackLink} from "../components/common/BackLink";
 import {PageHeader} from "../components/common/PageHeader";
 import {Button} from "../components/common/Button";
 import {BottomNav} from "../components/common/BottomNav";
+import { fetchDrawings } from "../api/games/drawings";
+import { LiveWalkMap } from "../components/Map/LiveWalkMap";
+import { getUserIdFromToken } from "../lib/auth";
+import { loadLiveSession } from "../utils/liveSession";
+import { recordedPolyline, type SavedActivity } from "../utils/liveRoute";
 import featuredHeartRoute from "../assets/featured-heart-route.png";
+import "./LiveChallenge.css";
 
 export const YourActivityPage: React.FC = () => {
     const {id} = useParams<{ id: string }>();
@@ -13,19 +19,18 @@ export const YourActivityPage: React.FC = () => {
     const location = useLocation();
 
 
-const state = location.state as {
-    routeImage?: string;
-    distance?: string;
-    duration?: string;
-} | undefined;
+const state = location.state as (SavedActivity & { routeImage?: string }) | undefined;
 
 const passedImage = state?.routeImage;
+const savedPath = recordedPolyline(state?.recordedPath);
 
 // user greeting
 const [userName, setUserName] = useState<string>("friend");
+const [drawingPath, setDrawingPath] = useState<typeof savedPath>([]);
 
 // Route Image state
-const [routeImage] = useState<string>(passedImage || featuredHeartRoute); //add setRouteImage when backend is ready
+const [routeImage] = useState<string>(passedImage || featuredHeartRoute);
+const routePath = savedPath.length >= 2 ? savedPath : drawingPath;
 
 // Route Stats
 const [distance] = useState<string>(state?.distance || "3.2 mi");
@@ -53,25 +58,20 @@ useEffect(() => {
     console.warn("Could not load user profile:", err);
 });
 
-// Backend Skeleton for route image fetch
-/*async function fetchDrawing(){
-    try {
-        const response = await fetch (`${API_BASE}/api/games/${id ?? '1'}/drawings`, {
-            headers: {Authorization: `Bearer ${token}`}
-        });
-        const result = await response.json();
+if (!id || savedPath.length >= 2) return;
 
-        if (result.success && result.data?.imageUrl) {
-            setRouteImage(result.data.imageUrl);
-        }
-    } catch (error) {
-        console.error("Error fetching drawing:", error);
-    }
-}
-fetchDrawing();
-*/
+void fetchDrawings(id)
+    .then((drawings) => {
+        const viewerId = getUserIdFromToken();
+        const mine =
+            drawings.find((drawing) => drawing.participant?.user?.id === viewerId) ??
+            drawings[0];
+        const line = recordedPolyline(mine?.coordinates);
+        if (line.length >= 2) setDrawingPath(line);
+    })
+    .catch(() => undefined);
 
-}, [id]);
+}, [id, savedPath.length]);
 
 // Submit for vote
 const handleSubmitForVote = async () => {   
@@ -165,8 +165,11 @@ return (
         </div>
         {/* Route Image */}
         <div className="activity-image-container">
-            <img src={routeImage} alt="Completed GPS route" className="activity-route-image" />
-
+            {routePath.length >= 2 ? (
+                <LiveWalkMap paused plannedRoute={state?.plannedStrokes ?? []} initialPath={routePath} />
+            ) : (
+                <img src={routeImage} alt="Completed GPS route" className="activity-route-image" />
+            )}
         </div>
         {/* Route Stats */}
         <section className="activity-stats-grid" aria-label="Route Statistics">
@@ -181,7 +184,12 @@ return (
         </section>
 
         {/* Action Buttons */}
-        <section className="activity-actions" aria-label="Activity Actions">           
+        <section className="activity-actions" aria-label="Activity Actions">
+            {id && loadLiveSession(id) ? (
+                <Button className="btn-preview-entry" onClick={() => navigate(`/challenges/${id}/in-game`)}>
+                    Resume walk
+                </Button>
+            ) : null}
             <Button className="btn-preview-entry" onClick={handlePreview}>Preview your entry</Button>
             <Button className="btn-keep-private" onClick={handleKeepPrivate}>Keep private</Button>
             <Button variant="primary" className="btn-submit-vote" onClick={handleSubmitForVote}>Submit challenge for vote</Button>

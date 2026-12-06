@@ -5,6 +5,7 @@ const {
   login,
   googleLogin,
   me,
+  updateProfile,
   logout,
   forgotPassword,
   resetPassword,
@@ -19,5 +20,6 @@ router.post('/logout', logout);
 router.post('/forgot-password', forgotPassword);
 router.post('/reset-password', resetPassword);
 router.get('/me', requireAuth, me);
+router.patch('/me', requireAuth, updateProfile);
 
 module.exports = router;
