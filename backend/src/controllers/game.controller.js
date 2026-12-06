@@ -1103,7 +1103,12 @@ async function update(req, res, next) {
         const { lobbyName, status, endDate, pictionaryWord, maxParticipants } = req.body;
 
         let game = await prisma.game.findUnique({
-            where: { id: gameId }
+            where: { id: gameId },
+            include: {
+                _count: {
+                    select: { participants: true },
+                },
+            },
         });
 
         if (!game) {
@@ -1129,6 +1134,13 @@ async function update(req, res, next) {
             });
         }
 
+        if (maxParticipants !== undefined && maxParticipants < game._count.participants) {
+            return res.status(400).json({
+                success: false,
+                message: `maxParticipants (${maxParticipants}) cannot be less than current participant count (${game._count.participants})`
+            });
+        }
+        
         const updateData = {};
         if (lobbyName !== undefined) updateData.lobbyName = lobbyName;
         if (status !== undefined) updateData.status = status;
