@@ -1,10 +1,17 @@
 import React from 'react';
 
+export interface RoutePoint{
+    lat: number;
+    lng: number;
+}
+
 export interface SubmittedDrawing {
     id: number | string;
     participantId: number;
+    userId?: number;
     participantName: string;
     imageUrl: string;
+    coordinates?: RoutePoint[];
     distanceKm?: string;
 }
 
@@ -14,11 +21,35 @@ interface DrawingVoteCardProps {
     onSelect: (id: number | string) => void;
 }
 
+function buildSvgPoints(coords?: RoutePoint[]):
+string {
+    if (!coords || coords.length < 2) return "";
+    const lats = coords.map((p) => p.lat);
+    const lngs = coords.map((p) => p.lng);
+    const minLat = Math.min(...lats);
+    const maxLat = Math.max(...lats);
+    const minLng = Math.min(...lngs);
+    const maxLng = Math.max(...lngs);
+    const latSpan = maxLat - minLat || 0.001;
+    const lngSpan = maxLng - minLng || 0.001;
+    const pad = 16;
+    const width = 200 - pad * 2;
+    const height = 145 - pad * 2;
+
+    return coords.map((p) => {
+        const x = pad + ((p.lng-minLng) / lngSpan) * width;
+        const y = pad + ((maxLat - p.lat) / latSpan) * height;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+}
+
 export const DrawingVoteCard: React.FC<DrawingVoteCardProps> = ({
     drawing,
     isSelected,
     onSelect,
 }) => {
+    const svgPoints = buildSvgPoints(drawing.coordinates);
     return (
         <article className={`drawing-vote-card ${isSelected ? 'selected' : ''}`}
         onClick={() => onSelect(drawing.id)}
@@ -27,8 +58,22 @@ export const DrawingVoteCard: React.FC<DrawingVoteCardProps> = ({
         aria-pressed={isSelected}>
             {/* Route Image Container */}
             <div className="drawing-image-container">
+                {svgPoints ? ( <svg viewBox="0 0 200 145"
+                        className="drawing-route-svg"
+                        role="img"
+                        aria-label={`GPS Route drawing by ${drawing.participantName}`}
+                    >
+                        <polyline
+                            points={svgPoints}
+                            fill="none"
+                            stroke="var(--color-accent)"
+                            strokeWidth="5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        />
+                    </svg> ) : (
                 <img src={drawing.imageUrl} alt={`GPS Route drawing by ${drawing.participantName}`} className="drawing-image"/>
-                
+                    )}
             </div>
             {/* Card Footer */}
             <div className="drawing-card-footer">

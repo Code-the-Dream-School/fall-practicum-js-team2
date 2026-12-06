@@ -18,7 +18,9 @@ const joinGameSchema = Joi.object({
 const setReadySchema = Joi.object({
   ready: Joi.boolean().required(),
 });
-
+const castVoteSchema = Joi.object({
+  targetParticipantId: Joi.number().integer().min(1).required(),
+});
 const submitDrawingSchema = Joi.array().items(
   Joi.object({
     lat: Joi.number().min(-90).max(90).required(),
@@ -47,12 +49,31 @@ const validateSetReady = (req, res, next) => {
     req.body = value;
     next();
 };
+const validateCastVote = (req, res, next) => {
+  const { error, value } = castVoteSchema.validate(req.body);
+  if (error) return res.status(400).json({
+    success: false, message: error.message 
+  });
+  req.body = value;
+  next();
+};
 
 const validateSubmitDrawing = (req, res, next) => {
-    const dataToValidate = req.body.coordinates || req.body;
-    const { error, value } = submitDrawingSchema.validate(dataToValidate);
-    if (error) return res.status(400).json({ success: false, message: error.message });
-    req.body = value;
+    const isArrayBody = Array.isArray(req.body);
+    const dataToValidate = isArrayBody ? req.body : req.body.coordinates;
+    const {error, value} = submitDrawingSchema.validate(dataToValidate);
+    if (error) 
+      return res.status(400).json({success: false, message: error.message});
+
+    const rawDistance = isArrayBody ? 0 : Number(req.body.distance ?? 0);
+    const distance = Number.isFinite(rawDistance) && rawDistance >= 0 ? rawDistance : 0;
+    const promptName = !isArrayBody && typeof req.body.promptName === "string" ? req.body.promptName.trim().slice(0,50)
+    : undefined;
+    req.body = {
+      coordinates: value,
+      distance,
+      promptName,
+    };
     next();
 };
 
@@ -61,4 +82,5 @@ module.exports = {
   validateJoinGame,
   validateSetReady,
   validateSubmitDrawing,
+  validateCastVote,
 }
