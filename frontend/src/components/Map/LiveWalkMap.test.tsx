@@ -4,12 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LatLng } from '../../types/map'
 import { LiveWalkMap } from './LiveWalkMap'
 
-type Success = (position: GeolocationPosition) => void
-type Failure = (error: GeolocationPositionError) => void
-
 const { geolocation, map } = vi.hoisted(() => {
   const geolocation = {
-    watchPosition: vi.fn(() => 7),
+    watchPosition: vi.fn<Geolocation['watchPosition']>(() => 7),
     clearWatch: vi.fn(),
   }
   const map = {
@@ -117,7 +114,8 @@ describe('LiveWalkMap', () => {
     expect(geolocation.watchPosition).toHaveBeenCalledTimes(1)
     expect(view.queryByText('1 of 5 submitted')).toBeNull()
 
-    const onPosition = geolocation.watchPosition.mock.calls[0]?.[0] as Success
+    const onPosition = geolocation.watchPosition.mock.calls[0]?.[0]
+    if (!onPosition) throw new Error('expected watchPosition success callback')
     act(() => {
       onPosition(coords(47.6062, -122.3321))
       onPosition(coords(47.6082, -122.3301))
@@ -144,7 +142,8 @@ describe('LiveWalkMap', () => {
   it('stops watching while paused and ignores late GPS points', () => {
     const view = render(<LiveWalkMap paused={false} />)
     expect(geolocation.watchPosition).toHaveBeenCalledTimes(1)
-    const onPosition = geolocation.watchPosition.mock.calls[0]?.[0] as Success
+    const onPosition = geolocation.watchPosition.mock.calls[0]?.[0]
+    if (!onPosition) throw new Error('expected watchPosition success callback')
     act(() => {
       onPosition(coords(47.6062, -122.3321))
     })
@@ -173,7 +172,8 @@ describe('LiveWalkMap', () => {
   it('shows a denied message and retries watchPosition', () => {
     render(<LiveWalkMap />)
 
-    const onError = geolocation.watchPosition.mock.calls[0]?.[1] as Failure
+    const onError = geolocation.watchPosition.mock.calls[0]?.[1]
+    if (!onError) throw new Error('expected watchPosition error callback')
     act(() => {
       onError(geoError(1))
     })
