@@ -104,7 +104,11 @@ export function JoinPrivateChallengePage() {
             autoComplete="off"
             spellCheck={false}
             value={joinCode}
-            onChange={(event) => setJoinCode(event.target.value.toUpperCase())}
+            onChange={(event) => {
+              setJoinCode(event.target.value.toUpperCase());
+              setFoundGame(null);
+              setPlayers([]);
+            }}
             placeholder="e.g. A1B2C3"
           />
         </label>
@@ -115,7 +119,9 @@ export function JoinPrivateChallengePage() {
       {foundGame && <ChallengeFoundCard game={foundGame} players={players} />}
       {foundGame && (
         <>
-          <p className="join-private-note">Joining takes you to the lobby. Your activity won’t start yet.</p>
+          <p className="join-private-note">
+            Joining takes you to the lobby. Your activity won’t start yet.
+          </p>
           <Button
             onClick={handleJoinChallenge}
             variant="primary"
