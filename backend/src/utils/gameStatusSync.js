@@ -7,14 +7,18 @@ async function syncGameStatus(prisma, game) {
 
   if (
     game.status === 'ACTIVE' &&
+    Boolean(game.startedAt) &&
     game.voteEndDate &&
     new Date() >= new Date(game.voteEndDate)
   ) {
-    return prisma.game.update({
+    await prisma.game.update({
       where: { id: game.id },
       data: { status: 'COMPLETED' },
     });
+    game.status = 'COMPLETED';
   }
 
   return game;
 }
+
+module.exports = { syncGameStatus };
