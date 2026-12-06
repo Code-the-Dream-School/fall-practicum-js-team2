@@ -28,6 +28,7 @@ model User {
   createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
   participated   Participant[] // Play history of games and votes 
+  hostedGames    Game[]       @relation("HostedGames")
 
   @@map("users")
 }
@@ -35,6 +36,7 @@ model User {
 // Game rules
 model Game {
   id              Int           @id @default(autoincrement())
+  hostId          Int           @map("host_id")
   lobbyName       String        @map("lobby_name") @db.VarChar(50)
   pictionaryWord  String        @map("pictionary_word") @db.VarChar(50)
   status          GameStatus    @default(ACTIVE)
@@ -46,8 +48,11 @@ model Game {
   updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
   voteEndDate     DateTime      @map("vote_end_date") @db.Timestamptz(6)
   maxParticipants Int           @map("max_participants")
+  
   participants    Participant[]
+  host            User          @relation("HostedGames", fields: [hostId], references: [id], onDelete: Cascade)
 
+  @@index([hostId], map: "games_host_id_idx")
   @@map("games")
 }
 
