@@ -5,6 +5,8 @@ import { BackLink } from "../components/common/BackLink";
 import { PageHeader } from "../components/common/PageHeader";
 import { ButtonLink } from "../components/common/ButtonLink";
 import { BottomNav } from "../components/common/BottomNav";
+import { apiUrl } from "../api/client";
+import { authHeaders, getAuthToken } from "../lib/auth";
 
 // backend interface
 export interface LeaderboardEntry {
@@ -26,7 +28,7 @@ interface BackendVoteItem {
 
 export const LeaderboardPage: React.FC = () => {
     const {id} = useParams<{ id: string }>();
-
+    const gameId = id ?? '1';
     const [challengeTitle, setChallengeTitle] = useState<string>
     ('Weekend sketch walk');
     const [promptWord, setPromptWord] = useState<string>('Heart');
@@ -66,32 +68,37 @@ export const LeaderboardPage: React.FC = () => {
     ]);
     // Backend useEffect 
     useEffect(() => {
-        const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
         // fetch challenge title and prompt
-        fetch(`${API_BASE}/api/games/${id ?? '1'}`)
-        .then((res) => (res.ok ? res.json() : null))
-        .then((result) => {
-            if (result?.success && result?.data) {
-                if (result.data.lobbyName)
-                    setChallengeTitle(result.data.lobbyName);
-                if(result.data.pictionaryWord)
-                    setPromptWord(result.data.pictionaryWord);
-            }
-        })
-        .catch(() => {});
+        fetch(apiUrl(`/api/games/${gameId}`), { headers: authHeaders() })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((result) => {
+                if (result?.success && result?.data) {
+                    if (result.data.lobbyName) {
+                        setChallengeTitle(result.data.lobbyName);
+                    }
+                    if (result.data.pictionaryWord) {
+                        setPromptWord(result.data.pictionaryWord);
+                    }
+                }
+            })
+            .catch(() => {});
 
         // fetch leaderboard results form votes
-        async function fetchLeaderboard() {
-            try { const token = localStorage.getItem("vango_token");
-            const response = await fetch(`${API_BASE}/api/games/${id ?? '1'}/votes`,
-            { headers: { Authorization: `Bearer ${token}`, },});
-            const result = await response.json();
+        const token = getAuthToken();
+        if (!token) return;
 
+        async function fetchLeaderboard() {
+            try {const response = await fetch(apiUrl(`/api/games/${gameId}/votes`), 
+            {headers: authHeaders() });
+
+            if (!response.ok) return;
+
+            const result = await response.json();
             if (result.success && Array.isArray(result.data) && result.data.length > 0) {
                 
             const mapped: 
                 LeaderboardEntry[] = result.data.map((item: BackendVoteItem, index: number) => ({
-                    participantId: item.id, participantName: item.user.name, votes: item._count.received, rank: index + 1,
+                    participantId: item.id, participantName: item.user?.name ?? 'Friend', votes: item._count?.received ?? 0, rank: index + 1,
                 }));
             setParticipants(mapped);
             }
@@ -101,7 +108,7 @@ export const LeaderboardPage: React.FC = () => {
         }
         }
         fetchLeaderboard();
-    }, [id]);
+    }, [gameId]);
 
 
     // Obtaining top 3 participants for podium
@@ -112,7 +119,7 @@ export const LeaderboardPage: React.FC = () => {
     return (
         <div className="leaderboard-page">
             {/* backlink */}
-            <BackLink pathDestination={`/challenges/${id ?? '1'}/vote`} pathName="Vote" />
+            <BackLink pathDestination={`/challenges/${gameId}/vote`} pathName="Vote" />
             {/* header, challenge name, and final result */}
             <div className="leaderboard-header">
                 <PageHeader title={`Draw a ${promptWord}`} subtitle={challengeTitle}/>
@@ -124,21 +131,21 @@ export const LeaderboardPage: React.FC = () => {
                 <div className="podium-column podium-second">
                     <span className="podium-rank">2nd</span>
                     <span className="podium-name">{secondPlace.participantName}</span>
-                    <span className="podium-votes">{secondPlace.votes} votes</span>
+                    <span className="podium-votes">{secondPlace.votes} {secondPlace.votes === 1 ? 'vote' : 'votes'} votes</span>
                 </div>
                 )}
                 {firstPlace && (
                 <div className="podium-column podium-first">
                     <span className="podium-rank">1st</span>
                     <span className="podium-name">{firstPlace.participantName}</span>
-                    <span className="podium-votes">{firstPlace.votes} votes</span>
+                    <span className="podium-votes">{firstPlace.votes} {firstPlace.votes === 1 ? 'vote' : 'votes'} votes</span>
                 </div>
                 )}
                 {thirdPlace && (
                 <div className="podium-column podium-third">
                     <span className="podium-rank">3rd</span>
                     <span className="podium-name">{thirdPlace.participantName}</span>
-                    <span className="podium-votes">{thirdPlace.votes} votes</span>
+                    <span className="podium-votes">{thirdPlace.votes} {thirdPlace.votes === 1 ? 'vote' : 'votes'} votes</span>
                 </div>
                 )}
 
@@ -150,7 +157,7 @@ export const LeaderboardPage: React.FC = () => {
                     <div key={participant.participantId} className="participant-row">
                         <span className="participant-rank">#{participant.rank}</span>
                         <span className="participant-name">{participant.participantName}</span>
-                        <span className="participant-votes">{participant.votes} votes</span>
+                        <span className="participant-votes">{participant.votes} {participant.votes === 1 ? 'vote' : 'votes'} votes</span>
                     </div>
                 ))}
             </section>
