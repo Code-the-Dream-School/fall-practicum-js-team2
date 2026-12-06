@@ -26,7 +26,6 @@ const limiter = rateLimit({
 app.use(limiter);
 
 // Routes
-app.use('/api/hello', helloRoutes);
 app.use('/api/games', gameRouter);
 app.use('/api/users', userRoutes);
 app.use('/api/auth', authRoutes);
