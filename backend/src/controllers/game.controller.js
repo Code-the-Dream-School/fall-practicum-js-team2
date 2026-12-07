@@ -271,6 +271,7 @@ async function savePrivateDrawing(req, res, next){
 
         const privateGame = await prisma.game.create({ 
             data: {
+                hostId: userId,
                 lobbyName: "Private Route",
                 pictionaryWord: promptName || "Private Route",
                 status: "COMPLETED",
