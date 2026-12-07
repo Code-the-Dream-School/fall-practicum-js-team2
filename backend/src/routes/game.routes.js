@@ -10,6 +10,7 @@ const {
     getOpenGames,
     getPrivateGames,
     getGameStatus,
+    getParticipatingGames,
     getDrawings,
     getVotes,
     castVote,
@@ -38,6 +39,7 @@ router.post("/:id/start", requireAuth, start);
 router.post("/:id/leave", requireAuth, leave);
 router.post("/:id/cancel", requireAuth, cancel);
 router.patch("/:id/ready", requireAuth, validateSetReady, setReady);
+router.get("/participating", requireAuth, getParticipatingGames);
 router.patch("/:id", requireAuth, update);
 router.get("/:id/drawings", requireAuth, getDrawings);
 router.get("/:id/votes", requireAuth, getVotes);
