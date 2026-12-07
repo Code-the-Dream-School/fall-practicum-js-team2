@@ -146,8 +146,11 @@ export function LobbyPage() {
 
   useEffect(() => {
     if (lobby?.status !== "CANCELLED") return;
-    navigate("/challenges");
-  }, [lobby?.status, navigate]);
+    navigate("/challenges", {
+      replace: true,
+      state: isGuest ? { notice: "cancelled-by-host" } : undefined,
+    });
+  }, [isGuest, lobby?.status, navigate]);
 
   async function handleStart() {
     if (you && !you.host) return;
