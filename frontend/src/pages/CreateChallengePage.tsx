@@ -7,9 +7,9 @@ import { BackLink } from "../components/common/BackLink";
 import { PageHeader } from "../components/common/PageHeader";
 import { Button } from "../components/common/Button";
 import { BottomNav } from "../components/common/BottomNav";
+import { apiFetch } from "../api/client";
+import { getAuthToken } from "../lib/auth";
 
-const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
-const TOKEN_KEY = "vango_token";
 
 const CHALLENGE_TYPES = ["Solo", "Private", "Public"] as const;
 const CHALLENGE_DURATIONS = ["24 hours", "48 hours", "72 hours"] as const;
@@ -43,7 +43,8 @@ export function CreateChallengePage() {
     event.preventDefault();
     setFormError("");
 
-    const token = localStorage.getItem(TOKEN_KEY);
+    const token = getAuthToken()
+
     if (!token) {
       navigate("/login");
       return;
@@ -63,12 +64,12 @@ export function CreateChallengePage() {
     }
 
     setSubmitting(true);
+
     try {
-      const response = await fetch(`${API_BASE}/api/games/create`, {
+      const response = await apiFetch("/api/games/create", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           lobbyName,
@@ -82,11 +83,6 @@ export function CreateChallengePage() {
 
       const result = await response.json().catch(() => ({}));
 
-      if (response.status === 401) {
-        localStorage.removeItem(TOKEN_KEY);
-        navigate("/login");
-        return;
-      }
       if (!response.ok || !result.data) {
         setFormError(result.message ?? result.error ?? "Could not create the lobby.");
         return;
