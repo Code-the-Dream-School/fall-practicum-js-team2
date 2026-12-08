@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const prisma = require("../config/prisma");
+const { syncGameStatus } = require('../utils/gameStatusSync');
 const { PICTIONARY_WORDS } = require("../utils/pictionaryWords");
 
 async function create(req, res, next) {
@@ -315,6 +316,17 @@ async function getOpenGames(req, res, next) {
         const userId = req.userId ?
         Number(req.userId) : null;
 
+        await prisma.game.updateMany({
+            where: {
+                status: 'ACTIVE',
+                startedAt: { not: null },
+                voteEndDate: { lte: new Date() },
+            },
+            data: {
+                status: 'COMPLETED',
+            },
+        });
+
         // Logged-in users see all open public games + any game they participate in 
         const whereClause = userId ? {
             OR: [
@@ -324,6 +336,7 @@ async function getOpenGames(req, res, next) {
                     endDate: { gt: today}
                 },
                 {
+                    status: "ACTIVE",
                     participants: {
                         some: {userId}
                     }
@@ -358,44 +371,56 @@ async function getOpenGames(req, res, next) {
         next(error);
     }
 }
-    async function getPrivateGames(req, res, next) {
-        try{
-            const today = new Date();
-            const userId = Number(req.userId);
 
-            const privateGames = await prisma.game.findMany({
-                where: {
-                    status: "ACTIVE",
-                    privacy: "PRIVATE",
-                    endDate: {
-                        gt: today
-                    },
-                    participants: {
-                        some: {userId}
-                    }
+async function getPrivateGames(req, res, next) {
+    try{
+        const today = new Date();
+        const userId = Number(req.userId);
+            
+        await prisma.game.updateMany({
+            where: {
+                status: 'ACTIVE',
+                startedAt: { not: null },
+                voteEndDate: { lte: new Date() },
+            },
+            data: {
+                status: 'COMPLETED',
+            },
+        });
+
+        const privateGames = await prisma.game.findMany({
+            where: {
+                status: "ACTIVE",
+                privacy: "PRIVATE",
+                endDate: {
+                    gt: today
                 },
-                include: {
-                    _count: {
-                        select: {participants: true}
-                    }
-                },
-                orderBy: {
-                    startDate: 'desc'
+                participants: {
+                    some: {userId}
                 }
-            });
-            const formattedGames = privateGames.map((game) => ({
-                ...game,
-                participantsCount: game._count.participants,
-            }));
+            },
+            include: {
+                _count: {
+                    select: {participants: true}
+                }
+            },
+            orderBy: {
+                startDate: 'desc'
+            }
+        });
+        const formattedGames = privateGames.map((game) => ({
+            ...game,
+            participantsCount: game._count.participants,
+        }));
 
-            return res.status(200).json({
-                success: true,
-                data: formattedGames
-            });
-        } catch (error) {
-            next(error);
-        }
+        return res.status(200).json({
+            success: true,
+            data: formattedGames
+        });
+    } catch (error) {
+        next(error);
     }
+}
 
 function normalizeJoinCode(code) {
     if (code === undefined || code === null) return "";
@@ -474,7 +499,7 @@ async function getGameStatus(req, res, next) {
         const viewerUserId = req.userId ?? null;
         const joinCodeQuery = req.query.joinCode;
 
-        const game = await prisma.game.findUnique({
+        let game = await prisma.game.findUnique({
             where: {
                 id: gameId,
             },
@@ -503,6 +528,8 @@ async function getGameStatus(req, res, next) {
             return res.status(404).json({ message: "Game lobby not found" });
         }
 
+        game = await syncGameStatus(prisma, game);
+
         if (!canViewGameLobby(game, viewerUserId, joinCodeQuery)) {
             const message =
                 game.privacy === "PRIVATE"
@@ -523,6 +550,17 @@ async function getGameStatus(req, res, next) {
 async function getParticipatingGames(req, res, next) {
     try {
         const userId = Number(req.userId);
+
+        await prisma.game.updateMany({
+            where: {
+                status: 'ACTIVE',
+                startedAt: { not: null },
+                voteEndDate: { lte: new Date() },
+            },
+            data: {
+                status: 'COMPLETED',
+            },
+        });
 
         const participatingGames = await prisma.game.findMany({
             where: {
@@ -664,9 +702,12 @@ async function castVote( req, res, next ) {
         const userId = Number(req.userId);
         const { targetParticipantId } = req.body;
 
-        const game = await prisma.game.findUnique({
+        let game = await prisma.game.findUnique({
             where: { id: gameId },
         });
+
+        game = await syncGameStatus(prisma, game);
+
         if (!game) {
             return res.status(404).json({
                 message: "Game lobby not found"
@@ -732,10 +773,12 @@ async function getScore(req, res, next) {
         const gameId = Number(req.params.id);
         const userId = Number(req.userId);
 
-        const game = await prisma.game.findUnique({
+        let game = await prisma.game.findUnique({
             where: { id: gameId },
-            select: { id: true, status: true },
+            select: { id: true, status: true, voteEndDate: true },
         });
+
+        game = await syncGameStatus(prisma, game);
 
         if (!game) {
             return res.status(404).json({
@@ -784,7 +827,7 @@ async function getGameByJoinCode(req, res, next) {
     try {
         const joinCode = req.params.joinCode.trim().toUpperCase();
 
-        const game = await prisma.game.findUnique({
+        let game = await prisma.game.findUnique({
             where: {
                 joinCode
             },
@@ -809,6 +852,8 @@ async function getGameByJoinCode(req, res, next) {
             }
         });
 
+        game = await syncGameStatus(prisma, game);
+
         if (!game) {
             return res.status(404).json({
                 success: false,
@@ -819,7 +864,7 @@ async function getGameByJoinCode(req, res, next) {
         return res.status(200).json({
             success: true,
             message: "Game lobby found with join code",
-            data: game
+            data: formatLobbyGame(game)
         });
 
     } catch (error) {
@@ -832,7 +877,7 @@ async function start(req, res, next) {
         const gameId = Number(req.params.id);
         const userId = Number(req.userId);
 
-        const game = await prisma.game.findUnique({
+        let game = await prisma.game.findUnique({
             where: { id: gameId },
             include: {
                 participants: {
@@ -854,6 +899,10 @@ async function start(req, res, next) {
                 success: false,
                 message: "Game lobby not found",
             });
+        }
+
+        if (game.startedAt) {
+            game = await syncGameStatus(prisma, game);
         }
 
         if (game.status !== "ACTIVE") {
@@ -923,7 +972,7 @@ async function setReady(req, res, next) {
         const userId = Number(req.userId);
         const { ready } = req.body;
 
-        const game = await prisma.game.findUnique({
+        let game = await prisma.game.findUnique({
             where: { id: gameId },
             include: {
                 participants: {
@@ -946,6 +995,8 @@ async function setReady(req, res, next) {
                 message: "Game lobby not found",
             });
         }
+
+        game = await syncGameStatus(prisma, game);
 
         if (game.status !== "ACTIVE") {
             return res.status(400).json({
@@ -992,7 +1043,7 @@ async function leave(req, res, next) {
         const gameId = Number(req.params.id);
         const userId = Number(req.userId);
 
-        const game = await prisma.game.findUnique({
+        let game = await prisma.game.findUnique({
             where: { id: gameId },
             include: {
                 participants: {
@@ -1006,6 +1057,10 @@ async function leave(req, res, next) {
                 success: false,
                 message: "Game lobby not found",
             });
+        }
+
+        if (game.startedAt) {
+            game = await syncGameStatus(prisma, game);
         }
 
         if (game.status !== "ACTIVE") {
@@ -1055,7 +1110,7 @@ async function cancel(req, res, next) {
         const gameId = Number(req.params.id);
         const userId = Number(req.userId);
 
-        const game = await prisma.game.findUnique({
+        let game = await prisma.game.findUnique({
             where: { id: gameId },
             include: {
                 participants: {
@@ -1077,6 +1132,10 @@ async function cancel(req, res, next) {
                 success: false,
                 message: "Game lobby not found",
             });
+        }
+
+        if (game.startedAt) {
+            game = await syncGameStatus(prisma, game);
         }
 
         if (!game.hostId || game.hostId !== userId) {
@@ -1143,7 +1202,7 @@ async function update(req, res, next) {
 
         const { lobbyName, status, endDate, pictionaryWord, maxParticipants } = req.body;
 
-        const game = await prisma.game.findUnique({
+        let game = await prisma.game.findUnique({
             where: { id: gameId }
         });
 
@@ -1153,6 +1212,8 @@ async function update(req, res, next) {
                 message: "Game lobby not found"
             });
         }
+
+        game = await syncGameStatus(prisma, game);
 
         if (!game.hostId || game.hostId !== userId) {
             return res.status(403).json({
