@@ -7,8 +7,8 @@ import featuredHeartRoute from "../assets/featured-heart-route.png";
 import starRoute from "../assets/Star.jpg";
 import swanRoute from "../assets/swan.jpg";
 import heartRoute from "../assets/heart.jpg";
-import { apiUrl } from "../api/client";
-import { authHeaders, getAuthToken, jsonAuthHeaders, TOKEN_KEY, } from "../lib/auth";
+import { apiFetch } from "../api/client";
+import { getAuthToken, TOKEN_KEY } from "../lib/auth";
 
 interface RoutePoint {
     lat: number;
@@ -125,10 +125,7 @@ export const ProfilePage: React.FC = () => {
         const token = getAuthToken();
         if (!token) return;
         
-        fetch(apiUrl("/api/auth/me"), {
-            headers: 
-                authHeaders()
-        })
+        apiFetch("/api/auth/me")
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
             if (data?.user?.name) {
@@ -144,9 +141,7 @@ export const ProfilePage: React.FC = () => {
         // Backend Skeleton for user routes, stats, and awards: 
         async function fetchProfileStats() {
             try {
-                const response = await fetch (apiUrl("/api/users/profile"), {
-                    headers: authHeaders()
-                });
+                const response = await apiFetch("/api/users/profile");
 
                 if (!response.ok) return;
 
@@ -217,9 +212,11 @@ export const ProfilePage: React.FC = () => {
 
         setIsSaving(true);
         try { 
-            const response = await fetch(apiUrl("/api/auth/me"), {
+            const response = await apiFetch("/api/auth/me", {
                 method: "PATCH",
-                headers: jsonAuthHeaders(),
+                headers:  {
+                "Content-Type": "application/json",
+              },
                 body: JSON.stringify({ email: trimmedEmail }),
             });
             const data = await response.json();
