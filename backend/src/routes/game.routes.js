@@ -29,6 +29,7 @@ const {
     validateSetReady,
     validateSubmitDrawing, 
     validateCastVote,
+    validateUpdate,
 } = require('../middleware/validation/gameValidation');
 
 router.post("/create", requireAuth, validateCreateGame, create);
@@ -41,7 +42,7 @@ router.post("/:id/leave", requireAuth, leave);
 router.post("/:id/cancel", requireAuth, cancel);
 router.patch("/:id/ready", requireAuth, validateSetReady, setReady);
 router.get("/participating", requireAuth, getParticipatingGames);
-router.patch("/:id", requireAuth, update);
+router.patch("/:id", requireAuth, validateUpdate, update);
 router.get("/:id/drawings", requireAuth, getDrawings);
 router.get("/:id/votes", requireAuth, getVotes);
 router.get("/code/:joinCode", requireAuth, getGameByJoinCode);
