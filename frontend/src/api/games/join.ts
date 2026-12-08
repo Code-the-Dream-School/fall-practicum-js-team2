@@ -6,7 +6,23 @@ type JoinResponse = {
   success?: boolean;
 };
 
-export async function joinGame(gameId: number, joinCode?: string): Promise<void> {
+export type FoundGame = {
+  id: number;
+  lobbyName: string;
+  pictionaryWord: string;
+  status: "ACTIVE" | "COMPLETED" | "CANCELLED";
+  privacy: "SOLO" | "PUBLIC" | "PRIVATE";
+  startDate: string;
+  startedAt: string | null;
+  endDate: string;
+  participants: { userId: number }[];
+  maxParticipants: number;
+};
+
+export async function joinGame(
+  gameId: number,
+  joinCode?: string,
+): Promise<void> {
   const body: { gameId: number; joinCode?: string } = { gameId };
   if (joinCode) {
     body.joinCode = joinCode.trim().toUpperCase();
@@ -39,13 +55,46 @@ type GameByCodeResponse = {
   message?: string;
 };
 
+type FoundGameResponse = {
+  data?: FoundGame;
+  message?: string;
+};
+
+export async function fetchGameByJoinCode(
+  joinCode: string,
+): Promise<FoundGame> {
+  const normalized = joinCode.trim().toUpperCase();
+  const response = await fetch(
+    apiUrl(`/api/games/code/${encodeURIComponent(normalized)}`),
+    {
+      headers: authHeaders(),
+    },
+  );
+
+  const result = (await response.json().catch(() => ({}))) as FoundGameResponse;
+
+  if (response.status === 401) {
+    throw new AuthError();
+  }
+  if (!response.ok || !result.data?.id) {
+    throw new Error(result.message ?? "No lobby found for that code");
+  }
+
+  return result.data;
+}
+
 export async function fetchGameIdByJoinCode(joinCode: string): Promise<number> {
   const normalized = joinCode.trim().toUpperCase();
-  const response = await fetch(apiUrl(`/api/games/code/${encodeURIComponent(normalized)}`), {
-    headers: authHeaders(),
-  });
+  const response = await fetch(
+    apiUrl(`/api/games/code/${encodeURIComponent(normalized)}`),
+    {
+      headers: authHeaders(),
+    },
+  );
 
-  const result = (await response.json().catch(() => ({}))) as GameByCodeResponse;
+  const result = (await response
+    .json()
+    .catch(() => ({}))) as GameByCodeResponse;
 
   if (response.status === 401) {
     throw new AuthError();

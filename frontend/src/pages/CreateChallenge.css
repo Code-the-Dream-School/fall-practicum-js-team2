@@ -194,3 +194,10 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+.join-private-note {
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+  text-align: center;
+  margin: 0;
+}
