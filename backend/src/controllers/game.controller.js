@@ -697,12 +697,20 @@ async function castVote( req, res, next ) {
         if (voter.id === target.id) {
             return res.status(400).json({ message: "You cannot vote for your own drawing."});
         }
-        const vote = await prisma.vote.create({
-            data: {
-                voterParticipant: voter.id,
-                targetParticipant: target.id,
-            },
-        });
+        const [vote] = await prisma.$transaction([
+            prisma.vote.create({
+                data: {
+                    voterParticipant: voter.id,
+                    targetParticipant: target.id,
+                },
+            }),
+            prisma.participant.update({
+                where: { id: target.id },
+                data: {
+                    score: { increment: 100 },
+                },
+            }),
+        ]);
         return res.status(201).json({
             success: true,
             message: "Vote submitted successfully", 
@@ -718,6 +726,60 @@ async function castVote( req, res, next ) {
         next(error);
     }
 }
+
+async function getScore(req, res, next) {
+    try {
+        const gameId = Number(req.params.id);
+        const userId = Number(req.userId);
+
+        const game = await prisma.game.findUnique({
+            where: { id: gameId },
+            select: { id: true, status: true },
+        });
+
+        if (!game) {
+            return res.status(404).json({
+                success: false,
+                message: "Game lobby not found",
+            });
+        }
+
+        const participants = await prisma.participant.findMany({
+            where: { gameId },
+            select: {
+                id: true,
+                score: true,
+                user: {
+                    select: {
+                        id: true,
+                        name: true,
+                    },
+                },
+            },
+            orderBy: [
+                { score: "desc" },
+                { id: "asc" },
+            ],
+        });
+
+        const isParticipant = participants.some((p) => p.user.id === userId);
+        if (!isParticipant) {
+            return res.status(403).json({
+                success: false,
+                message: "You must be a participant in this game to view scores",
+            });
+        }
+        
+        return res.status(200).json({
+            success: true,
+            data: participants,
+        });
+
+    } catch (error) {
+        next(error);
+    }
+}
+
 async function getGameByJoinCode(req, res, next) {
     try {
         const joinCode = req.params.joinCode.trim().toUpperCase();
@@ -1142,6 +1204,7 @@ module.exports = {
     getDrawings,
     getVotes,
     castVote,
+    getScore,
     getGameByJoinCode,
     setReady,
     start,
