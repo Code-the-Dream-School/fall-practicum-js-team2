@@ -7,6 +7,7 @@ import { ButtonLink } from "../components/common/ButtonLink";
 import { BottomNav } from "../components/common/BottomNav";
 import { apiUrl } from "../api/client";
 import { authHeaders, getAuthToken } from "../lib/auth";
+import { parseGameId } from "../utils/parseGameId";
 
 // backend interface
 export interface LeaderboardEntry {
@@ -28,7 +29,7 @@ interface BackendVoteItem {
 
 export const LeaderboardPage: React.FC = () => {
     const {id} = useParams<{ id: string }>();
-    const gameId = id ?? '1';
+    const gameId = parseGameId(id);
     const [challengeTitle, setChallengeTitle] = useState<string>
     ('Weekend sketch walk');
     const [promptWord, setPromptWord] = useState<string>('Heart');
@@ -69,6 +70,9 @@ export const LeaderboardPage: React.FC = () => {
     // Backend useEffect 
     useEffect(() => {
         // fetch challenge title and prompt
+        if (!gameId) {
+            return;
+        }
         fetch(apiUrl(`/api/games/${gameId}`), { headers: authHeaders() })
             .then((res) => (res.ok ? res.json() : null))
             .then((result) => {
@@ -115,6 +119,17 @@ export const LeaderboardPage: React.FC = () => {
     const firstPlace = participants.find((p) => p.rank === 1);
     const secondPlace = participants.find((p) => p.rank === 2);
     const thirdPlace = participants.find((p) => p.rank === 3);
+
+    if (!gameId) {
+        return (
+            <div className="leaderboard-page">
+                <BackLink pathDestination="/home" pathName="Home" />
+                <PageHeader title="Challenge not found" subtitle="Check the link and try again." />
+                <ButtonLink text="Back to home" variant="primary" path="/home" />
+                <BottomNav />
+            </div>
+        );
+    }
 
     return (
         <div className="leaderboard-page">
