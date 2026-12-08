@@ -6,8 +6,8 @@ import { PageHeader } from "../components/common/PageHeader";
 import { Button } from "../components/common/Button";
 import { BottomNav } from "../components/common/BottomNav";
 import featuredHeartRoute from "../assets/featured-heart-route.png";
-import { apiUrl } from "../api/client";
-import { authHeaders, getAuthToken, getUserIdFromToken } from "../lib/auth"; 
+import { apiFetch } from "../api/client";
+import { getAuthToken, getUserIdFromToken } from "../lib/auth"; 
 
 interface RoutePoint {
     lat: number;
@@ -78,7 +78,7 @@ export const RoutePreviewPage: React.FC = () => {
 
     const currentUserId = getUserIdFromToken();
 
-    fetch(apiUrl("/api/auth/me"), { headers: authHeaders() })
+    apiFetch("/api/auth/me")
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
         if (data?.user?.name) {
@@ -87,7 +87,7 @@ export const RoutePreviewPage: React.FC = () => {
         })
         .catch(() => {});
 
-    fetch(apiUrl(`/api/games/${gameId}/drawings`), { headers: authHeaders() })
+    apiFetch(`/api/games/${gameId}/drawings`)
         .then((res) => (res.ok ? res.json() : null))
         .then((result) => {
         if (result?.success && Array.isArray(result.data) && currentUserId) {

@@ -15,8 +15,8 @@ import {PageHeader} from '../components/common/PageHeader';
 import {Button} from '../components/common/Button';
 
 // Shared Auth/API helpers
-import { apiUrl } from '../api/client';
-import { authHeaders, getAuthToken, getUserIdFromToken, jsonAuthHeaders } from '../lib/auth';
+import { apiFetch } from "../api/client";
+import {getAuthToken, getUserIdFromToken } from "../lib/auth";
 import type {RoutePoint} from '../components/voting/DrawingVoteCard';
 
 interface BackendDrawingItem {
@@ -63,7 +63,7 @@ export const VotingPage: React.FC = () => {
     // Fetch Live challenge 
     useEffect(() => {
         // Load live challenge title, prompt word, and voting deadline
-        fetch(apiUrl(`/api/games/${gameId}`), { headers: authHeaders() })
+        apiFetch(`/api/games/${gameId}`)
             .then((res) => (res.ok ? res.json() : null))
             .then((result) => {
                 if (result?.success && result?.data) {
@@ -86,7 +86,7 @@ export const VotingPage: React.FC = () => {
         const token = getAuthToken();
         if (!token) return;
 
-        fetch(apiUrl(`/api/games/${gameId}/drawings`), { headers: authHeaders() })
+        apiFetch(`/api/games/${gameId}/drawings`)
             .then((res) => (res.ok ? res.json() : null))
             .then((result) => {
                 if (result?.success && Array.isArray(result.data) && result.data.length > 0) {
@@ -206,12 +206,14 @@ export const VotingPage: React.FC = () => {
         setWarningMessage(null);
 
         try {
-            const response = await fetch(apiUrl(`/api/games/${gameId}/vote`), {
-                method: 'POST',
-                headers: jsonAuthHeaders(),
-                body: JSON.stringify({
-                    targetParticipantId: selectedDrawing.participantId,
-                }),
+            const response = await apiFetch(`/api/games/${gameId}/vote`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                targetParticipantId: selectedDrawing.participantId,
+              }),
             });
 
             const result = await response.json().catch(() => ({}));

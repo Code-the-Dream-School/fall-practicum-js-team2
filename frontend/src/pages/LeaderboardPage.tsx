@@ -5,8 +5,8 @@ import { BackLink } from "../components/common/BackLink";
 import { PageHeader } from "../components/common/PageHeader";
 import { ButtonLink } from "../components/common/ButtonLink";
 import { BottomNav } from "../components/common/BottomNav";
-import { apiUrl } from "../api/client";
-import { authHeaders, getAuthToken } from "../lib/auth";
+import { apiFetch } from "../api/client";
+import { getAuthToken } from "../lib/auth";
 import { parseGameId } from "../utils/parseGameId";
 
 // backend interface
@@ -73,7 +73,7 @@ export const LeaderboardPage: React.FC = () => {
         if (!gameId) {
             return;
         }
-        fetch(apiUrl(`/api/games/${gameId}`), { headers: authHeaders() })
+        apiFetch(`/api/games/${gameId}`)
             .then((res) => (res.ok ? res.json() : null))
             .then((result) => {
                 if (result?.success && result?.data) {
@@ -92,9 +92,7 @@ export const LeaderboardPage: React.FC = () => {
         if (!token) return;
 
         async function fetchLeaderboard() {
-            try {const response = await fetch(apiUrl(`/api/games/${gameId}/votes`), 
-            {headers: authHeaders() });
-
+            try {const response = await apiFetch(`/api/games/${gameId}/votes`);
             if (!response.ok) return;
 
             const result = await response.json();

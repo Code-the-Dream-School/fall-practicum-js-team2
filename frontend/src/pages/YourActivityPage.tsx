@@ -12,12 +12,10 @@ import { recordedPolyline, type SavedActivity } from "../utils/liveRoute";
 import featuredHeartRoute from "../assets/featured-heart-route.png";
 
 import "./LiveChallenge.css";
-import { apiUrl } from "../api/client";
+import { apiFetch } from "../api/client";
 import {
-    authHeaders,
     getAuthToken,
     getUserIdFromToken,
-    jsonAuthHeaders,
 } from "../lib/auth";
 
 interface RoutePoint {
@@ -79,7 +77,7 @@ useEffect(() => {
     const currentUserId = getUserIdFromToken();
 
 // 1. Load signed-in user's name
-    fetch(apiUrl("/api/auth/me"), { headers: authHeaders() })
+    apiFetch("/api/auth/me")
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
         if (data?.user?.name) {
@@ -91,7 +89,7 @@ useEffect(() => {
         });
 
     // 2. Load challenge prompt word
-    fetch(apiUrl(`/api/games/${gameId}`), { headers: authHeaders() })
+    apiFetch(`/api/games/${gameId}`)
         .then((res) => (res.ok ? res.json() : null))
         .then((result) => {
         if (result?.data?.pictionaryWord) {
@@ -137,9 +135,11 @@ const handleSubmitForVote = async () => {
         const payloadCoords =
         routeCoordinates.length >= 2 ? routeCoordinates : FALLBACK_COORDINATES;
 
-        const response = await fetch(apiUrl(`/api/games/${gameId}/submit`), {
+        const response = await apiFetch(`/api/games/${gameId}/submit`, {
         method: "POST",
-        headers: jsonAuthHeaders(),
+        headers: {
+            "Content-Type": "application/json",
+          },
         body: JSON.stringify({
             coordinates: payloadCoords,
             distance: parseDistanceMiles(distance),
@@ -192,9 +192,11 @@ const handleKeepPrivate = async () => {
         const payloadCoords =
         routeCoordinates.length >= 2 ? routeCoordinates : FALLBACK_COORDINATES;
 
-        const response = await fetch(apiUrl("/api/games/private-activity"), {
+        const response = await apiFetch("/api/games/private-activity", {
         method: "POST",
-        headers: jsonAuthHeaders(),
+        headers: {
+            "Content-Type": "application/json",
+          },
         body: JSON.stringify({
             coordinates: payloadCoords,
             distance: parseDistanceMiles(distance),
