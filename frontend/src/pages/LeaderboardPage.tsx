@@ -8,6 +8,7 @@ import { BottomNav } from "../components/common/BottomNav";
 import { apiFetch } from "../api/client";
 import { getAuthToken } from "../lib/auth";
 import { parseGameId } from "../utils/parseGameId";
+import { ChallengeNotFound } from "../components/common/ChallengeNotFound";
 
 // backend interface
 export interface LeaderboardEntry {
@@ -119,14 +120,7 @@ export const LeaderboardPage: React.FC = () => {
     const thirdPlace = participants.find((p) => p.rank === 3);
 
     if (!gameId) {
-        return (
-            <div className="leaderboard-page">
-                <BackLink pathDestination="/home" pathName="Home" />
-                <PageHeader title="Challenge not found" subtitle="Check the link and try again." />
-                <ButtonLink text="Back to home" variant="primary" path="/home" />
-                <BottomNav />
-            </div>
-        );
+      return <ChallengeNotFound />;
     }
 
     return (
