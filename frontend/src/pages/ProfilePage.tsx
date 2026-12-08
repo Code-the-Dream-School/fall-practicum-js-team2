@@ -7,18 +7,50 @@ import featuredHeartRoute from "../assets/featured-heart-route.png";
 import starRoute from "../assets/Star.jpg";
 import swanRoute from "../assets/swan.jpg";
 import heartRoute from "../assets/heart.jpg";
+import { apiUrl } from "../api/client";
+import { authHeaders, getAuthToken, jsonAuthHeaders, TOKEN_KEY, } from "../lib/auth";
+
+interface RoutePoint {
+    lat: number;
+    lng: number;
+}
+
+function buildSvgPoints(coords?: RoutePoint[]): string {
+    if (!coords || coords.length < 2) return "";
+    const lats = coords.map((p) => p.lat);
+    const lngs = coords.map((p) => p.lng);
+    const minLat = Math.min(...lats);
+    const maxLat = Math.max(...lats);
+    const minLng = Math.min(...lngs);
+    const maxLng = Math.max(...lngs);
+    const latSpan = maxLat - minLat || 0.001;
+    const lngSpan = maxLng - minLng || 0.001;
+    const pad = 16;
+    const width = 200 - pad * 2;
+    const height = 135 - pad * 2;
+
+    return coords
+    .map((p) => {
+      const x = pad + ((p.lng - minLng) / lngSpan) * width;
+      const y = pad + ((maxLat - p.lat) / latSpan) * height;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+}
 
 interface ProfileRouteItem {
     id: number;
     promptName: string;
     imageUrl: string;
     visibility: "PUBLIC" | "PRIVATE";
+    coordinates?: RoutePoint[];
 }
 interface BackendProfileRoute {
     id: number;
     promptName: string;
     imageUrl?: string;
     visibility: "PUBLIC" | "PRIVATE";
+    coordinates?: RoutePoint[];
 }
 const PROMPT_IMAGES: Record<string, string> = {
     heart: featuredHeartRoute,
@@ -90,14 +122,12 @@ export const ProfilePage: React.FC = () => {
 
     // Fetch logged-in user's name and email from backend
     useEffect(() => {
-        const token = localStorage.getItem("vango_token");
+        const token = getAuthToken();
         if (!token) return;
         
-        const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
-        fetch(`${API_BASE}/api/auth/me`, {
-            headers: {
-                Authorization: `Bearer ${token}`,
-            },
+        fetch(apiUrl("/api/auth/me"), {
+            headers: 
+                authHeaders()
         })
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
@@ -114,10 +144,8 @@ export const ProfilePage: React.FC = () => {
         // Backend Skeleton for user routes, stats, and awards: 
         async function fetchProfileStats() {
             try {
-                const response = await fetch (`${API_BASE}/api/users/profile`, {
-                    headers: {
-                        Authorization: `Bearer ${token}`
-                    },
+                const response = await fetch (apiUrl("/api/users/profile"), {
+                    headers: authHeaders()
                 });
 
                 if (!response.ok) return;
@@ -141,6 +169,7 @@ export const ProfilePage: React.FC = () => {
                         visibility: route.visibility,
                         imageUrl: route.imageUrl || PROMPT_IMAGES[route.promptName.toLowerCase()] ||
                         featuredHeartRoute,
+                        coordinates: Array.isArray(route.coordinates) ? route.coordinates : undefined,
                     }));
                     setUserRoutes(mappedRoutes);
                 }
@@ -175,7 +204,7 @@ export const ProfilePage: React.FC = () => {
             return;
         }
         setEditError(null);
-        const token = localStorage.getItem("vango_token");
+        const token = getAuthToken();
 
         // If viewing offline without a login token, update local display state
         if (!token) {
@@ -188,14 +217,10 @@ export const ProfilePage: React.FC = () => {
 
         setIsSaving(true);
         try { 
-            const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
-            const response = await fetch(`${API_BASE}/api/auth/me`, {
+            const response = await fetch(apiUrl("/api/auth/me"), {
                 method: "PATCH",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({ email: trimmedEmail}),
+                headers: jsonAuthHeaders(),
+                body: JSON.stringify({ email: trimmedEmail }),
             });
             const data = await response.json();
             if (!response.ok) {
@@ -205,7 +230,7 @@ export const ProfilePage: React.FC = () => {
             if (data?.user?.email)
                 setUserEmail(data.user.email);
             if(data?.token)
-                localStorage.setItem("vango_token", data.token);
+                localStorage.setItem(TOKEN_KEY, data.token);
 
             setIsEditing(false);
             setSaveMessage("✓ Email updated");
@@ -290,12 +315,30 @@ export const ProfilePage: React.FC = () => {
                 ) : (
 
                 <div className="profile-routes-grid">
-                    {userRoutes.map((route) => (
-                        <article key={route.id}
-                        className="profile-route-card">
+                    {userRoutes.map((route) => {
+                        const svgPoints = buildSvgPoints(route.coordinates);
+                        return (
+                            <article key={route.id} className="profile-route-card">
                             <div className="profile-route-image-container">
+                                {svgPoints ? (
+                                        <svg
+                                            viewBox="0 0 200 135"
+                                            className="profile-route-svg"
+                                            role="img"
+                                            aria-label={`${route.promptName} GPS route`}
+                                        >
+                                            <polyline
+                                                points={svgPoints}
+                                                fill="none"
+                                                stroke="var(--color-accent)"
+                                                strokeWidth="5"
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                            />
+                                        </svg>
+                                    ) : (
                                 <img src={route.imageUrl} alt={`${route.promptName} GPS route`}
-                                className="profile-route-image"/>
+                                className="profile-route-image"/> )}
                             </div>
                             <div className="profile-route-footer">
                                 <span className="profile-route-prompt">{route.promptName}</span>
@@ -303,7 +346,7 @@ export const ProfilePage: React.FC = () => {
                                 : "badge-private"}`}> {route.visibility === "PUBLIC" ? "Public" : "Private"}</span>
                             </div>
                         </article>
-                    ))}
+                    );})}
                 </div>
                 )}
             </section>

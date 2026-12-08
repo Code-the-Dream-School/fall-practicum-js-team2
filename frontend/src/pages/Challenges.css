@@ -20,6 +20,24 @@
   gap: 1rem;
 }
 
+.challenges-toast {
+  position: fixed;
+  bottom: 5.2rem;
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.55rem 0.95rem;
+  border-radius: 999px;
+  background: #f6f7f4;
+  color: #142033;
+  font-weight: 700;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  transform: translateX(-50%);
+}
+
 /* Error Banner */
 .error-banner {
   background-color: var(--color-error-background);
