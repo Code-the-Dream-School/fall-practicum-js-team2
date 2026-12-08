@@ -17,6 +17,8 @@ import {
     getAuthToken,
     getUserIdFromToken,
 } from "../lib/auth";
+import { parseGameId } from "../utils/parseGameId";
+import { ChallengeNotFound } from "../components/common/ChallengeNotFound";
 
 interface RoutePoint {
     lat: number;
@@ -36,7 +38,7 @@ function parseDistanceMiles(distanceStr: string): number {
 
 export const YourActivityPage: React.FC = () => {
     const {id} = useParams<{ id: string }>();
-    const gameId = id ?? "1";
+    const gameId = parseGameId(id);
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -73,6 +75,9 @@ const [saveMessage, setSaveMessage] = useState<string | null>(null);
 useEffect(() => {
     const token = getAuthToken();
     if (!token) return;
+    if (!gameId) {
+      return;
+    }
 
     const currentUserId = getUserIdFromToken();
 
@@ -101,7 +106,7 @@ useEffect(() => {
         });
 
     // 3. Load user's existing submitted drawing if no live path was passed
-    if (!id || savedPath.length >= 2) return;
+    if (!gameId || !id || savedPath.length >= 2) return;
 
     void fetchDrawings(id)
         .then((drawings) => {
@@ -220,6 +225,9 @@ const handleKeepPrivate = async () => {
     }
     };
 
+    if (!gameId) {
+      return <ChallengeNotFound />;
+    }
 
 return (
     <div className="activity-page">
