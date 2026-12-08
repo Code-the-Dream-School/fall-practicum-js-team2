@@ -1,9 +1,9 @@
 import "./App.css";
-import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { HomeLandingPage } from "./pages/HomeLandingPage";
 import { HomeDashboard } from "./pages/Home";
+import { LiveChallenge } from "./pages/LiveChallenge";
 import { ChallengesPage } from "./pages/ChallengesPage";
-
 import { VotingPage } from "./pages/VotingPage";
 import { LoginPage } from "./pages/Login";
 import { ForgotPasswordPage } from "./pages/ForgotPassword";

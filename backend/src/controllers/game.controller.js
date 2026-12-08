@@ -152,7 +152,7 @@ async function submitDrawing(req, res, next) {
     try {
         const gameId = Number(req.params.id);
         const userId = Number(req.userId);
-        const { coordinates } = req.body;
+        const { coordinates, distance = 0 } = req.body;
 
         const game = await prisma.game.findUnique({
             where: { id : gameId }
@@ -195,9 +195,10 @@ async function submitDrawing(req, res, next) {
             data: {
                 participantId: participant.id,
                 coordinates: coordinates,
+                distance: Number(distance || 0),
                 submittedAt: new Date(),
             }
-        })
+        });
 
         return res.status(201).json({
             success: true,
@@ -206,6 +207,53 @@ async function submitDrawing(req, res, next) {
         });
 
     } catch (error) {
+        next(error);
+    }
+}
+
+// save PrivateDrawing
+async function savePrivateDrawing(req, res, next){
+    try {
+        const userId = Number(req.userId);
+        const { coordinates, distance = 0, promptName } = req.body;
+        const now = new Date();
+
+        const privateGame = await prisma.game.create({ 
+            data: {
+                hostId: userId,
+                lobbyName: "Private Route",
+                pictionaryWord: promptName || "Private Route",
+                status: "COMPLETED",
+                privacy: "SOLO",
+                startDate: now,
+                endDate: now,
+                voteEndDate: now,
+                maxParticipants: 1,
+                participants: {
+                    create: {
+                        userId,
+                        drawings: {
+                            create: {
+                                coordinates,
+                                distance: Number(distance || 0),
+                                submittedAt: now,
+                            },
+                        },
+                    },
+                },
+            },
+            include: {
+                participants: {
+                    include: {drawings: true},
+                },
+            },
+        });
+        return res.status(201).json({
+            success: true,
+            message: "Private route saved successfully",
+            data: privateGame,
+        });
+    }catch (error) {
         next(error);
     }
 }
@@ -1168,6 +1216,7 @@ module.exports = {
     create,
     join,
     submitDrawing,
+    savePrivateDrawing,
     getOpenGames,
     getPrivateGames,
     getGameStatus,

@@ -50,12 +50,15 @@ async function getUserProfile(req, res, next) {
                     promptName: game.pictionaryWord,
                     visibility: game.privacy === 'PUBLIC' ? 'PUBLIC' : 'PRIVATE',
                     distance: drawing.distance,
+                    coordinates: drawing.coordinates,
                     submittedAt: drawing.submittedAt,
                 });
             }
 
-            // Count the total user 1st, 2nd, and 3rd place finishes in completed multiplayer games
-            if (game.status === 'COMPLETED' && game.privacy !== 'SOLO') {
+            // Count the total user 1st, 2nd, and 3rd place finishes once voting closes or game is COMPLETED
+            const isFinished = game.status === 'COMPLETED' || 
+            (game.status === 'ACTIVE' &&  new Date() > game.voteEndDate);
+            if (isFinished && game.privacy !== 'SOLO') {
                 const rankIndex = game.participants.findIndex( (p) => p.userId === userId );
                 const userEntry = game.participants[rankIndex];
 
