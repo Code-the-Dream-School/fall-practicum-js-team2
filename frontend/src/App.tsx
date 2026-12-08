@@ -1,5 +1,5 @@
 import "./App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { HomeLandingPage } from "./pages/HomeLandingPage";
 import { HomeDashboard } from "./pages/Home";
 import { LiveChallenge } from "./pages/LiveChallenge";
@@ -40,6 +40,7 @@ function App() {
           <Route path="/challenges/join" element={<RequireAuth><JoinChallengePage /></RequireAuth>}/>
           <Route path="/challenges/:id/lobby" element={<RequireAuth><LobbyPage /></RequireAuth>}/>
           <Route path="/challenges/:id/plan-route" element={<PlanRoute />} />
+          <Route path="/challenges/:id/in-game" element={<LiveChallenge />} />
           <Route path="/challenges/join/private" element={<RequireAuth><JoinPrivateChallengePage /></RequireAuth>}/>
           <Route path="/challenges/:id/vote" element={<VotingPage />} />
           <Route path="/challenges/:id/leaderboard" element={<LeaderboardPage />}/>
