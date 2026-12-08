@@ -23,6 +23,11 @@ const playerTwo = {
   email: `${run}-p2@example.com`,
   password: 'sup3r-secret',
 };
+const playerThree = {
+  name: 'Player Three',
+  email: `${run}-p3@example.com`,
+  password: 'sup3r-secret',
+};
 
 let passed = 0;
 let failed = 0;
@@ -63,11 +68,13 @@ async function main() {
     // Setup: Register two throwaway users to get valid JWTs
     const hostReg = await call('/api/auth/register', { method: 'POST', body: hostUser });
     const p2Reg = await call('/api/auth/register', { method: 'POST', body: playerTwo });
+    const p3Reg = await call('/api/auth/register', { method: 'POST', body: playerThree });
     const hostToken = hostReg.data.token;
     const p2Token = p2Reg.data.token;
+    const p3Token = p3Reg.data.token;
 
-    check('setup registered host & player 2', Boolean(hostToken && p2Token));
-    if (!hostToken || !p2Token) {
+    check('setup registered host, player 2, player 3', Boolean(hostToken && p2Token && p3Token));
+    if (!hostToken || !p2Token || !p3Token) {
       throw new Error(
         'Smoke setup failed: could not register test users. Set JWT_SECRET in backend/.env (see .env.example).',
       );
@@ -346,17 +353,62 @@ async function main() {
       );
     }
 
-    // Get participating games
+    const participants = await prisma.participant.findMany({
+        where: { gameId: createdGameId },
+        include: { user: true },
+      });
+    const hostParticipant = participants.find((p) => p.user.email === hostUser.email);
+    const p2Participant = participants.find((p) => p.user.email === playerTwo.email);
+
+    //Check self vote
+    const selfVote = await call(`/api/games/${createdGameId}/vote`, {
+      method: 'POST',
+      token: hostToken,
+      body: { targetParticipantId: hostParticipant.id },
+    });
+    check(
+      'POST /api/games/:id/vote blocks voting for yourself (400)',
+      selfVote.status === 400,
+      `got ${selfVote.status}`,
+    );
+
+    // Vote and score
+    const hostVote = await call(`/api/games/${createdGameId}/vote`, {
+      method: 'POST',
+      token: hostToken,
+      body: { targetParticipantId: p2Participant.id}
+    });
+    const p2AfterFirstVote = await prisma.participant.findUnique({ where: { id: p2Participant.id } });
+    check(
+      'POST /api/games/:id/vote create vote & increment player 2 score',
+      hostVote.status == 201 && p2AfterFirstVote?.score === 100,
+      `got ${hostVote.status}, score ${p2AfterFirstVote?.score}`,
+    );
+
+    // Check if outside player can vote
+    const p3Vote = await call(`/api/games/${createdGameId}/vote`, {
+      method: 'POST',
+      token: p3Token,
+      body: { targetParticipantId: p2Participant.id}
+    });
+    const p2AfterSecondVote = await prisma.participant.findUnique({ where: { id: p2Participant.id } });
+    check(
+      'POST /api/games/:id/vote create vote & increment player 2 score',
+      p3Vote.status == 403 && p2AfterSecondVote?.score === 100,
+      `got ${hostVote.status}, score ${p2AfterSecondVote?.score}`,
+    );
+
     const participatingRes = await call(`/api/games/participating`, { token: hostToken });
     check('GET /api/games/participating get participating games (200)', participatingRes.status === 200, `got ${participatingRes.status}`);
 
-    // Get drawings of joined game
     const drawingRes = await call(`/api/games/${createdGameId}/drawings`, { token: hostToken });
-    check('GET /api/games/:id/drawings', drawingRes.status === 200, `got ${drawingRes.status}`);
+    check('GET /api/games/:id/drawings get drawings from game', drawingRes.status === 200, `got ${drawingRes.status}`);
 
-    // Get votes of joined game
     const voteRes = await call(`/api/games/${createdGameId}/votes`, { token: hostToken });
-    check('GET /api/games/:id/votes', voteRes.status === 200, `got ${voteRes.status}`);
+    check('GET /api/games/:id/votes get votes from game', voteRes.status === 200, `got ${voteRes.status}`);
+
+    const scoreRes = await call(`/api/games/${createdGameId}/score`, { token: hostToken });
+    check('GET /api/games/:id/score get score from game (200)', scoreRes.status === 200, `got ${scoreRes.status}`);
 
     // Get game from join code
     if (createdPrivateGameJoinCode) {

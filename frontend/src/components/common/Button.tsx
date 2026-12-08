@@ -8,7 +8,7 @@ type ButtonProps = {
   onClick?: () => void;
   href?: string;
   children: ReactNode;
-  variant?: "primary";
+  variant?: "primary" | "secondary";
 };
 
 export function Button({

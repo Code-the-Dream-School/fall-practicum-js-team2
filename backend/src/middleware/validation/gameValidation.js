@@ -18,9 +18,11 @@ const joinGameSchema = Joi.object({
 const setReadySchema = Joi.object({
   ready: Joi.boolean().required(),
 });
+
 const castVoteSchema = Joi.object({
   targetParticipantId: Joi.number().integer().min(1).required(),
 });
+
 const submitDrawingSchema = Joi.array().items(
   Joi.object({
     lat: Joi.number().min(-90).max(90).required(),
@@ -28,6 +30,15 @@ const submitDrawingSchema = Joi.array().items(
     timestamp: Joi.date()
   })
 ).min(2).required(); 
+
+const updateGameSchema = Joi.object({
+  lobbyName: Joi.string().min(1).max(100),
+  status: Joi.string().valid('ACTIVE', 'COMPLETED', "CANCELLED"),
+  endDate: Joi.date().iso(),
+  voteEndDate: Joi.date().iso(),
+  pictionaryWord: Joi.string().min(1).max(100),
+  maxParticipants: Joi.number().integer().min(1),
+}).min(1);
 
 const validateCreateGame = (req, res, next) => {
     const { error, value } = createGameSchema.validate(req.body);
@@ -77,10 +88,20 @@ const validateSubmitDrawing = (req, res, next) => {
     next();
 };
 
+const validateUpdate = (req, res, next) => {
+  const { error, value } = updateGameSchema.validate(req.body);
+  if (error) return res.status(400).json({
+    success: false, message: error.message 
+  });
+  req.body = value;
+  next();
+}
+
 module.exports = {
   validateCreateGame,
   validateJoinGame,
   validateSetReady,
   validateSubmitDrawing,
   validateCastVote,
+  validateUpdate,
 }
