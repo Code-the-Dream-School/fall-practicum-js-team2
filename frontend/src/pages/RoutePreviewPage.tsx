@@ -8,6 +8,8 @@ import { BottomNav } from "../components/common/BottomNav";
 import featuredHeartRoute from "../assets/featured-heart-route.png";
 import { apiFetch } from "../api/client";
 import { getAuthToken, getUserIdFromToken } from "../lib/auth"; 
+import { parseGameId } from "../utils/parseGameId";
+import { ChallengeNotFound } from "../components/common/ChallengeNotFound";
 
 interface RoutePoint {
     lat: number;
@@ -58,7 +60,7 @@ type LocationState = {
 
 export const RoutePreviewPage: React.FC = () => {
     const {id} = useParams<{ id: string }>();
-    const gameId = id ?? "1";
+    const gameId = parseGameId(id)
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -75,6 +77,8 @@ export const RoutePreviewPage: React.FC = () => {
     useEffect(() => {
     const token = getAuthToken();
     if (!token) return;
+    if (!gameId) { return; }
+
 
     const currentUserId = getUserIdFromToken();
 
@@ -115,10 +119,13 @@ export const RoutePreviewPage: React.FC = () => {
 
     const svgPoints = !hasCustomImage ? buildSvgPoints(routeCoordinates) : "";
 
+    if (!gameId) {
+      return <ChallengeNotFound />;
+    }
 
     return (
         <div className="route-preview-page">
-            <BackLink pathDestination={`/challenges/${id ?? "1"}/activity`}
+            <BackLink pathDestination={`/challenges/${gameId}/activity`}
             pathName="Your activity"/>
 
             <div className="route-preview-header">
