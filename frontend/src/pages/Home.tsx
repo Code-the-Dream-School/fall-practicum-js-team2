@@ -6,19 +6,8 @@ import { FeaturedChallengeCard } from "../components/home/FeaturedChallengeCard"
 import { useState, useEffect } from "react";
 import { HomeActiveChallengeCard } from "../components/home/HomeActiveChallengeCard";
 import { useNavigate } from "react-router-dom";
-
-class AuthError extends Error {
-  status: number;
-
-  constructor(message: string, status: number) {
-    super(message);
-    this.name = "AuthError";
-    this.status = status;
-  }
-}
-
-// TODO: move to shared auth module
-const TOKEN_KEY = "vango_token";
+import { apiFetch } from "../api/client";
+import { getAuthToken, AuthError, TOKEN_KEY } from "../lib/auth";
 
 type Participant = {
   id: number;
@@ -54,23 +43,17 @@ type User = {
 };
 
 async function getCurrentUser(): Promise<User | null> {
-  const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
-  const url = `${API_BASE}/api/auth/me`;
-  const token = localStorage.getItem(TOKEN_KEY);
+  const token = getAuthToken();
 
   if (!token) {
     return null;
   }
 
-  const response = await fetch(url, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
+  const response = await apiFetch("/api/auth/me");
 
   if (!response.ok) {
     if (response.status === 401 || response.status === 404) {
-      throw new AuthError("Session is no longer valid", response.status);
+      throw new AuthError("Session is no longer valid");
     }
     throw new Error(`Failed to load current user (status ${response.status})`);
   }
