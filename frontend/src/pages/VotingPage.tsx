@@ -207,21 +207,18 @@ export const VotingPage: React.FC = () => {
 
         try {
             const response = await apiFetch(`/api/games/${gameId}/vote`, {
-              method: "POST",
-              headers: {
+                method: "POST",
+                headers: {
                 "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
+                },
+                body: JSON.stringify({
                 targetParticipantId: selectedDrawing.participantId,
-              }),
+                }),
             });
 
             const result = await response.json().catch(() => ({}));
 
-            if (
-                response.ok ||
-                result?.message === 'You have already voted in this challenge'
-            ) {
+            if (response.ok) {
                 setHasVoted(true);
                 setTimeout(() => {
                     navigate(`/challenges/${gameId}/leaderboard`);
