@@ -7,6 +7,8 @@ import { ChallengeMap } from '../components/Map/ChallengeMap'
 import type { LatLng } from '../types/map'
 import { routeLengthKm } from '../utils/geoUtils'
 import { clearLiveSession } from '../utils/liveSession'
+import { parseGameId } from '../utils/parseGameId'
+import { ChallengeNotFound } from '../components/common/ChallengeNotFound'
 import './PlanRoute.css'
 
 const MILES_PER_KM = 0.621371
@@ -30,7 +32,7 @@ export function PlanRoute() {
   const location = useLocation()
   const navigate = useNavigate()
   const state = (location.state as PlanLocationState | null) ?? {}
-  const gameId = id ?? searchParams.get('gameId') ?? '1'
+  const gameId = parseGameId(id ?? searchParams.get('gameId') ?? undefined)
   const prompt = (state.prompt ?? 'HEART').toUpperCase()
   const [strokes, setStrokes] = useState<LatLng[][]>([])
   const hasLine = strokes.some((stroke) => stroke.length >= 2)
@@ -45,10 +47,15 @@ export function PlanRoute() {
   }
 
   const startWalk = () => {
-    clearLiveSession(gameId)
+    if (!gameId) return
+    clearLiveSession(String(gameId))
     navigate(`/challenges/${gameId}/in-game`, {
       state: { strokes, prompt },
     })
+  }
+
+  if (!gameId) {
+    return <ChallengeNotFound />
   }
 
   return (

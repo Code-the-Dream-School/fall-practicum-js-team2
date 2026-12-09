@@ -18,6 +18,8 @@ import {Button} from '../components/common/Button';
 import { apiFetch } from "../api/client";
 import {getAuthToken, getUserIdFromToken } from "../lib/auth";
 import type {RoutePoint} from '../components/voting/DrawingVoteCard';
+import { parseGameId } from '../utils/parseGameId';
+import { ChallengeNotFound } from '../components/common/ChallengeNotFound';
 
 interface BackendDrawingItem {
     id: number;
@@ -38,7 +40,7 @@ const MOCK_DRAWING_ENDS_AT = new Date(Date.now() - 1000);
 
 export const VotingPage: React.FC = () => {
     const {id} = useParams<{ id: string}>();
-    const gameId = id ?? '1';
+    const gameId = parseGameId(id);
     const navigate = useNavigate();
 
     const [challengeTitle, setChallengeTitle] = useState<string>('Weekend sketch walk');
@@ -63,6 +65,10 @@ export const VotingPage: React.FC = () => {
     // Fetch Live challenge 
     useEffect(() => {
         // Load live challenge title, prompt word, and voting deadline
+        // Effect Guard
+        if (!gameId) {
+            return;
+        }
         apiFetch(`/api/games/${gameId}`)
             .then((res) => (res.ok ? res.json() : null))
             .then((result) => {
@@ -186,6 +192,7 @@ export const VotingPage: React.FC = () => {
     };
 
     const handleSubmitVote = async () => {
+        if (!gameId) return;
         if (!selectedDrawingId || isSubmitting) return;
 
         const selectedDrawing = drawings.find((d) => d.id === selectedDrawingId);
@@ -240,9 +247,13 @@ export const VotingPage: React.FC = () => {
         }
     };
 
+    if (!gameId) {
+      return <ChallengeNotFound />;
+    }
+
     return (
         <div className="voting-page">
-            <BackLink pathDestination={`/challenges/${id ?? '1'}/activity`} pathName="Your activity"/>
+            <BackLink pathDestination={`/challenges/${gameId}/activity`} pathName="Your activity"/>
         
         {/* challenge title and prompt */}
         <div className="voting-header">
