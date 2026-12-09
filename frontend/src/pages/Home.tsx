@@ -8,6 +8,7 @@ import { HomeActiveChallengeCard } from "../components/home/HomeActiveChallengeC
 import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../api/client";
 import { getAuthToken, AuthError, TOKEN_KEY } from "../lib/auth";
+import { getFirstName } from "../utils/getFirstName";
 
 type Participant = {
   id: number;
@@ -156,7 +157,7 @@ export function HomeDashboard() {
     };
   }, []);
 
-  const greeting = user ? `Hey, ${user.name}!` : "Hey there!";
+  const greeting = user ? `Hey, ${getFirstName(user.name)}!` : "Hey there!";
 
   return (
     <div className="home-dashboard">
