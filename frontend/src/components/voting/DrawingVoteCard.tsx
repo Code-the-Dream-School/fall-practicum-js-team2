@@ -1,4 +1,5 @@
 import React from 'react';
+import { getFirstName } from '../../utils/getFirstName';
 
 export interface RoutePoint{
     lat: number;
@@ -79,7 +80,7 @@ export const DrawingVoteCard: React.FC<DrawingVoteCardProps> = ({
             <div className="drawing-card-footer">
                 <div className="participant-info">
                     {/* <span className="participant-icon">👤</span> */}
-                    <span className="participant-name">{drawing.participantName}</span>
+                    <span className="participant-name">{getFirstName(drawing.participantName)}</span>
                 </div>
                 {/* Checkmark Selector */}
                 <div className={`vote-checkmark ${isSelected ? 'checked' : ''}`} aria-hidden="true">

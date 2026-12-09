@@ -8,6 +8,7 @@ import { BottomNav } from "../components/common/BottomNav";
 import featuredHeartRoute from "../assets/featured-heart-route.png";
 import { apiFetch } from "../api/client";
 import { getAuthToken, getUserIdFromToken } from "../lib/auth"; 
+import { getFirstName } from "../utils/getFirstName";
 import { parseGameId } from "../utils/parseGameId";
 import { ChallengeNotFound } from "../components/common/ChallengeNotFound";
 
@@ -143,7 +144,7 @@ export const RoutePreviewPage: React.FC = () => {
                     </div>
                     <div className="preview-card-footer">
                         <div className="preview-participant-info">
-                            <span className="preview-participant-name">{userName}</span>
+                            <span className="preview-participant-name">{getFirstName(userName)}</span>
                             {/* <span className="preview-distance">{distance}</span> */}
                         </div>
                         <div className="preview-checkmark-circle" aria-hidden="true">

@@ -17,6 +17,7 @@ import {
     getAuthToken,
     getUserIdFromToken,
 } from "../lib/auth";
+import { getFirstName } from "../utils/getFirstName";
 import { parseGameId } from "../utils/parseGameId";
 import { ChallengeNotFound } from "../components/common/ChallengeNotFound";
 
@@ -241,7 +242,7 @@ return (
         <BackLink pathDestination={`/challenges/${gameId}/plan-route`} pathName="Plan route" />
 
         <div className="activity-header">
-            <PageHeader title={`Nice work, ${userName}!`} 
+            <PageHeader title={`Nice work, ${getFirstName(userName)}!`} 
             subtitle="Your route is ready to submit." />
         </div>
 
