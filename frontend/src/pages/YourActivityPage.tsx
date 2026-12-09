@@ -270,12 +270,12 @@ return (
         {/* Action Buttons */}
         <section className="activity-actions" aria-label="Activity Actions">
             {id && loadLiveSession(id) ? (
-                <Button className="btn-preview-entry" onClick={() => navigate(`/challenges/${id}/in-game`)}>
+                <Button variant="secondary" className="btn-preview-entry" onClick={() => navigate(`/challenges/${id}/in-game`)}>
                     Resume walk
                 </Button>
             ) : null}
-            <Button className="btn-preview-entry" onClick={handlePreview}>Preview your entry</Button>
-            <Button className="btn-keep-private" onClick={handleKeepPrivate} disabled={isSavingPrivate || isSubmitting}>
+            <Button variant="secondary" className="btn-preview-entry" onClick={handlePreview}>Preview your entry</Button>
+            <Button variant="secondary" className="btn-keep-private" onClick={handleKeepPrivate} disabled={isSavingPrivate || isSubmitting}>
                 {isSavingPrivate ? "Saving..." : "Keep private"}</Button>
             <Button variant="primary" className="btn-submit-vote" onClick={handleSubmitForVote} disabled={isSubmitting || isSavingPrivate}>
                 {isSubmitting ? "Submitting..." : "Submit challenge for vote"}</Button>

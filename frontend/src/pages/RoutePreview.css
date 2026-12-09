@@ -4,8 +4,9 @@
     gap: 1.5rem;
     max-width: 40rem;
     margin-inline: auto;
-    padding: 1.5rem 1rem 6.5rem;
-    min-height: 100vh;
+    min-height: 100dvh;
+    --page-padding-x: var(--space-md);
+    padding: var(--space-lg) var(--page-padding-x) 0;
     box-sizing: border-box;
 }
 /* Header */
@@ -32,7 +33,6 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 0.5rem 0;
 }
 /* Matching Voting Card Preview */
 .preview-vote-card {
@@ -99,17 +99,9 @@
 .route-preview-actions {
     display: flex;
     flex-direction: column;
-    margin-top: 1rem;
 }
-.route-preview-actions button,
 .route-preview-actions .button {
     width: 100%;
-    min-height: 3.25rem;
-    font-size: 1rem;
-    font-weight: 700;
-    border-radius: var(--radius-button);
-    box-shadow: 0 4px 12px rgba(255, 192, 0, 0.25);
-    cursor: pointer;
 }
 .preview-route-svg {
     width: 100%;

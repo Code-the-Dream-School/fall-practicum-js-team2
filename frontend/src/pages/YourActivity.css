@@ -4,8 +4,9 @@
     gap: 1.25rem;
     max-width: 40rem;
     margin-inline: auto;
-    padding: 1.5rem 1rem 6.5rem; 
-    min-height: 100vh;
+    min-height: 100dvh;
+    --page-padding-x: var(--space-md);
+    padding: var(--space-lg) var(--page-padding-x) 0;
     box-sizing: border-box;  
 }
 /* header */
@@ -93,48 +94,10 @@
 .activity-actions {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
-    margin-top: 4rem;
+    gap: 1.25rem;
 }
-.activity-actions button, .activity-actions .button {
+.activity-actions .button {
     width: 100%;
-    min-height: 3.25rem; 
-    font-size: 1rem;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--radius-button); 
-    cursor: pointer;
-    box-sizing: border-box;
-    transition: all 0.15s ease;
-}
-/* Primary button */
-.activity-actions .btn-submit-vote {
-    box-shadow: 0 4px 12px rgba(255, 192, 0, 0.25);
-}
-/* "Preview Entry" button*/
-.activity-actions .btn-preview-entry {
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-border);
-    color: var(--color-text-muted);
-    font-weight: 600;
-}
-.activity-actions .btn-preview-entry:hover {
-    background-color: var(--color-secondary-hover);
-    color: var(--color-text);
-}
-
-/* "Keep Private" Action */
-.activity-actions .btn-keep-private {
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-border);
-    color: var(--color-text-muted);
-    font-weight: 600; 
-}
-.activity-actions .btn-keep-private:hover {
-    background-color: var(--color-secondary-hover);
-    color: var(--color-text);
 }
 /* In-app Success Banner */
 .activity-save-banner {
