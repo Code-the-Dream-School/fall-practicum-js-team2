@@ -8,7 +8,7 @@ import { toLobby } from "../utils/lobbyMap";
 export type LobbyPhase = "loading" | "error" | "ready";
 
 type UseLobbyPollingOptions = {
-  gameId: string;
+  gameId: number | null;
   joinCode: string | null;
   preview: string | null;
   retryCount: number;
@@ -33,13 +33,14 @@ export function useLobbyPolling({
 
   useEffect(() => {
     if (previewPhase) return;
+    if (gameId === null) return;
 
     let ignore = false;
 
     async function load(isFirst: boolean) {
       if (isFirst) setPhase("loading");
       try {
-        const game = await fetchLobby(gameId, joinCode);
+        const game = await fetchLobby(String(gameId), joinCode);
         if (ignore) return;
         const viewerUserId = getUserIdFromToken();
         setLobby((current) => toLobby(game, current?.players ?? [], viewerUserId));
