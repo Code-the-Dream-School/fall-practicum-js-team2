@@ -76,6 +76,32 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+.profile-email-row {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+}
+
+.profile-email-row .profile-edit-trigger {
+    font-size: var(--font-size-small);
+    padding: 0.1rem 0.35rem;
+    flex-shrink: 0;
+    transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+@media (hover: hover) {
+    .profile-email-row .profile-edit-trigger {
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .profile-email-row:hover .profile-edit-trigger,
+    .profile-email-row:focus-within .profile-edit-trigger {
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
 /* Divider */
 .profile-divider {
     border: none;
