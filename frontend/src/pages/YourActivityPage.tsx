@@ -71,6 +71,7 @@ const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 const [isSavingPrivate, setIsSavingPrivate] = useState<boolean>(false);
 const [errorMessage, setErrorMessage] = useState<string | null>(null);
 const [saveMessage, setSaveMessage] = useState<string | null>(null);
+const [participantCount, setParticipantCount] = useState<number | null>(null)
 
 // Fetch logged in user
 useEffect(() => {
@@ -101,6 +102,7 @@ useEffect(() => {
         if (result?.data?.pictionaryWord) {
             setPromptName(result.data.pictionaryWord);
         }
+        setParticipantCount(result?.data?.currentParticipants ?? null)
         })
         .catch((err) => {
         console.warn("Could not load challenge prompt:", err);
@@ -130,7 +132,7 @@ const handleSubmitForVote = async () => {
     setErrorMessage(null);
     const token = getAuthToken();
 
-     // Offline preview fallback when not logged in
+    // Offline preview fallback when not logged in
     if (!token) {
         navigate(`/challenges/${gameId}/vote`);
         return;
@@ -155,11 +157,16 @@ const handleSubmitForVote = async () => {
         const result = await response.json().catch(() => ({}));
 
         if (
-        response.ok ||
-        result?.message === "You have already submitted a drawing for this round"
+          response.ok ||
+          result?.message ===
+            "You have already submitted a drawing for this round"
         ) {
-        navigate(`/challenges/${gameId}/vote`);
-        return;
+          const nextPath =
+            participantCount === 1
+              ? `/challenges/${gameId}/leaderboard`
+              : `/challenges/${gameId}/vote`;
+          navigate(nextPath);
+          return;
         }
 
         setErrorMessage(result?.message || result?.error || "Could not submit your route.");
@@ -278,7 +285,7 @@ return (
             <Button variant="secondary" className="btn-keep-private" onClick={handleKeepPrivate} disabled={isSavingPrivate || isSubmitting}>
                 {isSavingPrivate ? "Saving..." : "Keep private"}</Button>
             <Button variant="primary" className="btn-submit-vote" onClick={handleSubmitForVote} disabled={isSubmitting || isSavingPrivate}>
-                {isSubmitting ? "Submitting..." : "Submit challenge for vote"}</Button>
+                {isSubmitting ? "Submitting..." : "Submit challenge"}</Button>
         </section>
 
         <BottomNav />
