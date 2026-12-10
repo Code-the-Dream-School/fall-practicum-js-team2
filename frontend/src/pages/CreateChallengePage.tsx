@@ -232,7 +232,7 @@ export function CreateChallengePage() {
                 type="button"
                 aria-label="Increase maximum players"
                 onClick={() =>
-                  setPlayerLimit((count) => Math.min(20, count + 1))
+                  setPlayerLimit((count) => Math.min(5, count + 1))
                 }
               >
                 <PlusIcon size={16} weight="bold" />

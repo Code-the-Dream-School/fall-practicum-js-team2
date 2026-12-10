@@ -27,6 +27,7 @@ import { AuthError, TOKEN_KEY } from "../lib/auth";
 import type { LobbyDetails, LobbyDialog } from "../types/lobby";
 import { buildLobbyInviteMessage, copyText } from "../utils/lobbyInvite";
 import { joinNames } from "../utils/lobbyMap";
+import { getFirstName } from "../utils/getFirstName";
 
 export function LobbyPage() {
   const { id = "1" } = useParams();
@@ -295,6 +296,9 @@ export function LobbyPage() {
     );
   }
 
+  const openSpots = Math.max(lobby.playerLimit - players.length, 0);
+  const openSpotsArray = Array.from({ length: openSpots });
+
   return (
     <div className="lobby-page">
       <BackLink pathDestination="/challenges" pathName="Challenges" />
@@ -369,7 +373,7 @@ export function LobbyPage() {
                 </span>
               </div>
               <span className="lobby-player-name">
-                {showAsYou ? "You" : player.name}
+                {showAsYou ? "You" : getFirstName(player.name)}
               </span>
               <span
                 className={
@@ -381,17 +385,17 @@ export function LobbyPage() {
             </div>
             );
           })}
-          {players.length < lobby.playerLimit ? (
-          <div className="lobby-player">
-            <div className="lobby-avatar-wrap">
-              <span className="lobby-avatar lobby-avatar-open" aria-hidden="true">
-                <PlusIcon size={16} weight="bold" />
-              </span>
+          {openSpotsArray.map((_, index) => (
+            <div key={`open-${index}`} className="lobby-player">
+              <div className="lobby-avatar-wrap">
+                <span className="lobby-avatar lobby-avatar-open" aria-hidden="true">
+                  <PlusIcon size={16} weight="bold" />
+                </span>
+              </div>
+              <span className="lobby-player-name">Open</span>
+              <span className="lobby-player-status">—</span>
             </div>
-            <span className="lobby-player-name">Open</span>
-            <span className="lobby-player-status">—</span>
-          </div>
-          ) : null}
+          ))}
         </div>
       </section>
 
@@ -423,8 +427,8 @@ export function LobbyPage() {
 
       <section className="lobby-details" aria-labelledby="challenge-details-title">
         <p className="lobby-details-label">Challenge details</p>
-        <h2 id="challenge-details-title">Draw a {lobby.prompt}</h2>
-        <p>Create a route that looks like a {lobby.prompt}.</p>
+        <h2 id="challenge-details-title">Draw a {lobby.prompt.toLowerCase()}</h2>
+        <p>Create a route that looks like a {lobby.prompt.toLowerCase()}.</p>
         <p className="lobby-details-strong">{lobby.playerLimit} players</p>
         <p>Complete at your own pace.</p>
         <p className="lobby-details-strong">Challenge duration</p>
