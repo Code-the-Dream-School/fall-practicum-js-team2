@@ -84,3 +84,54 @@ function strokeLengthKm(points: LatLng[]) {
 export function routeLengthKm(strokes: LatLng[][]) {
   return strokes.reduce((total, stroke) => total + strokeLengthKm(stroke), 0)
 }
+
+const COVER_METERS = 25
+const SAMPLE_METERS = 10
+
+function polylineDistanceMeters(point: LatLng, line: LatLng[]) {
+  let closest = Infinity
+
+  for (let index = 1; index < line.length; index += 1) {
+    const candidate = closestOnSegment(point, line[index - 1], line[index])
+    closest = Math.min(closest, distanceMeters(point, candidate))
+  }
+
+  return closest
+}
+
+function sampleStroke(points: LatLng[], spacingMeters: number) {
+  if (points.length === 0) return []
+
+  const samples: LatLng[] = [points[0]]
+  let sinceLast = 0
+
+  for (let index = 1; index < points.length; index += 1) {
+    const start = points[index - 1]
+    const end = points[index]
+    const length = distanceMeters(start, end)
+    if (length === 0) continue
+
+    let offset = spacingMeters - sinceLast
+    while (offset <= length) {
+      const ratio = offset / length
+      samples.push([start[0] + (end[0] - start[0]) * ratio, start[1] + (end[1] - start[1]) * ratio])
+      offset += spacingMeters
+    }
+
+    sinceLast = length - (offset - spacingMeters)
+  }
+
+  return samples
+}
+
+export function routeDrawnPercent(recorded: LatLng[], planned: LatLng[][]) {
+  const plannedLines = planned.filter((stroke) => stroke.length >= 2)
+  if (plannedLines.length === 0) return 0
+  if (recorded.length < 2) return 0
+
+  const samples = plannedLines.flatMap((stroke) => sampleStroke(stroke, SAMPLE_METERS))
+  if (samples.length === 0) return 0
+
+  const hit = samples.filter((sample) => polylineDistanceMeters(sample, recorded) <= COVER_METERS).length
+  return Math.round((hit / samples.length) * 100)
+}
