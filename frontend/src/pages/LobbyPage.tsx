@@ -13,6 +13,7 @@ import {
   WifiSlashIcon,
 } from "@phosphor-icons/react";
 import "./Lobby.css";
+import { ChallengeNotFound } from "../components/common/ChallengeNotFound";
 import { BackLink } from "../components/common/BackLink";
 import { BottomNav } from "../components/common/BottomNav";
 import { Button } from "../components/common/Button";
@@ -28,9 +29,11 @@ import type { LobbyDetails, LobbyDialog } from "../types/lobby";
 import { buildLobbyInviteMessage, copyText } from "../utils/lobbyInvite";
 import { joinNames } from "../utils/lobbyMap";
 import { getFirstName } from "../utils/getFirstName";
+import { parseGameId } from "../utils/parseGameId";
 
 export function LobbyPage() {
-  const { id = "1" } = useParams();
+  const { id } = useParams<{ id: string }>();
+  const numericId = parseGameId(id);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const inviteCode = searchParams.get("code");
@@ -38,7 +41,7 @@ export function LobbyPage() {
   const [retryCount, setRetryCount] = useState(0);
   const [joinError, setJoinError] = useState<string | null>(null);
   const { lobby, phase, setLobby, refetch } = useLobbyPolling({
-    gameId: id,
+    gameId: numericId,
     joinCode: inviteCode,
     preview,
     retryCount,
@@ -50,13 +53,15 @@ export function LobbyPage() {
   const players = lobby?.players ?? [];
   const you = players.find((player) => player.you);
   const isGuest = Boolean(you && !you.host);
+  
 
   useEffect(() => {
     let ignore = false;
 
     async function ensureMember() {
-      const numericId = Number(id);
-      if (!Number.isFinite(numericId) || numericId < 1) return;
+      if (!numericId) {
+        return;
+      }
       setJoinError(null);
       try {
         await joinGame(numericId, inviteCode ?? undefined);
@@ -66,7 +71,7 @@ export function LobbyPage() {
           localStorage.removeItem(TOKEN_KEY);
           navigate("/login", {
             replace: true,
-            state: { from: `/challenges/${id}/lobby${inviteCode ? `?code=${inviteCode}` : ""}` },
+            state: { from: `/challenges/${numericId}/lobby${inviteCode ? `?code=${inviteCode}` : ""}` },
           });
           return;
         }
@@ -80,7 +85,7 @@ export function LobbyPage() {
     return () => {
       ignore = true;
     };
-  }, [id, inviteCode, navigate]);
+  }, [numericId, inviteCode, navigate]);
 
   useEffect(() => {
     if (!copied) return;
@@ -155,8 +160,11 @@ export function LobbyPage() {
 
   async function handleStart() {
     if (you && !you.host) return;
+    if (!numericId) {
+      return;
+    }
     try {
-      await startLobby(id);
+      await startLobby(String(numericId));
       navigate(`/challenges/${id}/plan-route`, {
         state: { prompt: lobby?.prompt },
       });
@@ -172,8 +180,9 @@ export function LobbyPage() {
 
   async function confirmCancel() {
     setDialog(null);
+    if (numericId === null) return;
     try {
-      await cancelLobby(id);
+      await cancelLobby(String(numericId));
       refetch();
       navigate("/challenges");
     } catch (error) {
@@ -188,8 +197,9 @@ export function LobbyPage() {
 
   async function confirmLeave() {
     setDialog(null);
+    if (numericId === null) return;
     try {
-      await leaveLobby(id);
+      await leaveLobby(String(numericId));
       refetch();
       navigate("/challenges");
     } catch (error) {
@@ -204,6 +214,7 @@ export function LobbyPage() {
 
   async function handleReady() {
     if (!you || you.host) return;
+    if (numericId === null) return;
     const nextReady = !you.ready;
     setLobby((current) =>
       current
@@ -216,7 +227,7 @@ export function LobbyPage() {
         : current,
     );
     try {
-      await setLobbyReady(id, nextReady);
+      await setLobbyReady(String(numericId), nextReady);
       refetch();
     } catch (error) {
       setLobby((current) =>
@@ -236,6 +247,10 @@ export function LobbyPage() {
       }
       showToast(error instanceof Error ? error.message : "Could not update ready status");
     }
+  }
+
+  if (numericId === null) {
+    return <ChallengeNotFound />;
   }
 
   if (phase === "error") {
