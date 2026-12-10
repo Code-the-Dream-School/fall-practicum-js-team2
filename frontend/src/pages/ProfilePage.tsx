@@ -9,6 +9,7 @@ import swanRoute from "../assets/swan.jpg";
 import heartRoute from "../assets/heart.jpg";
 import { apiFetch } from "../api/client";
 import { getAuthToken, TOKEN_KEY } from "../lib/auth";
+import { SignOutButton } from "../components/auth/SignOutButton";
 
 interface RoutePoint {
     lat: number;
@@ -250,9 +251,7 @@ export const ProfilePage: React.FC = () => {
             {/* Page Title */}
             <div className="profile-header">
                 <PageHeader title="Profile"/>
-                {!isEditing && (
-                    <button type="button" className="profile-edit-trigger" onClick={handleStartEdit}>Edit</button>
-                )}
+                <SignOutButton />
             </div>
 
             {/* User Avatar and Info */}
@@ -282,7 +281,12 @@ export const ProfilePage: React.FC = () => {
                             </div>
                         </form>
                     ) : (
+                        <div className="profile-email-row">
                         <p className="profile-user-email">{userEmail}</p>
+                        <button type="button" className="profile-edit-trigger" onClick={handleStartEdit} aria-label="Edit email">
+                            Edit
+                        </button>
+                        </div>
                     )}
                 </div>
             </section>
