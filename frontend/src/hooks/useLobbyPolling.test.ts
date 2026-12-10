@@ -66,7 +66,7 @@ describe("useLobbyPolling", () => {
   it("loads the lobby once on mount", async () => {
     const { result } = renderHook(() =>
       useLobbyPolling({
-        gameId: "7",
+        gameId: 7,
         joinCode: null,
         preview: null,
         retryCount: 0,
@@ -85,7 +85,7 @@ describe("useLobbyPolling", () => {
   it(`refetches every ${pollMs}ms and updates the roster`, async () => {
     const { result } = renderHook(() =>
       useLobbyPolling({
-        gameId: "7",
+        gameId: 7,
         joinCode: null,
         preview: null,
         retryCount: 0,
@@ -113,7 +113,7 @@ describe("useLobbyPolling", () => {
 
     const { result } = renderHook(() =>
       useLobbyPolling({
-        gameId: "7",
+        gameId: 7,
         joinCode: null,
         preview: null,
         retryCount: 0,
@@ -133,7 +133,7 @@ describe("useLobbyPolling", () => {
 
     const { result } = renderHook(() =>
       useLobbyPolling({
-        gameId: "7",
+        gameId: 7,
         joinCode: null,
         preview: null,
         retryCount: 0,
@@ -159,7 +159,7 @@ describe("useLobbyPolling", () => {
     const { result, rerender } = renderHook(
       (props: { retryCount: number }) =>
         useLobbyPolling({
-          gameId: "7",
+          gameId: 7,
           joinCode: null,
           preview: "error",
           retryCount: props.retryCount,
