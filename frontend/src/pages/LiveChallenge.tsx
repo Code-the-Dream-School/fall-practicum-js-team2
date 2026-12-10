@@ -6,7 +6,7 @@ import { BackLink } from '../components/common/BackLink'
 import { LiveWalkMap } from '../components/Map/LiveWalkMap'
 import { useElapsedTimer } from '../hooks/useElapsedTimer'
 import type { LatLng } from '../types/map'
-import { routeLengthKm } from '../utils/geoUtils'
+import { routeDrawnPercent, routeLengthKm } from '../utils/geoUtils'
 import { clearLiveSession, loadLiveSession, saveLiveSession } from '../utils/liveSession'
 import {
   activityPath,
@@ -45,6 +45,8 @@ export function LiveChallenge() {
   const elapsedMs = useElapsedTimer(!paused, stored?.elapsedMs ?? 0)
   const recordedKm = routeLengthKm(recordedPath.length >= 2 ? [recordedPath] : [])
   const plannedKm = routeLengthKm(plannedRoute)
+  const drawnPercent = routeDrawnPercent(recordedPath, plannedRoute)
+  const drawnWord = prompt.trim().toLowerCase() || 'route'
   const destination = activityPath(gameId)
 
   useEffect(() => {
@@ -153,20 +155,20 @@ export function LiveChallenge() {
             <span>distance</span>
           </article>
           <article className="live-stat">
-            <strong className="is-gold">54%</strong>
-            <span>heart drawn</span>
+            <strong className="is-gold">{drawnPercent}%</strong>
+            <span>{drawnWord} drawn</span>
           </article>
         </div>
 
         <div
           className="live-progress"
           role="progressbar"
-          aria-valuenow={54}
+          aria-valuenow={drawnPercent}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label="Heart drawn"
+          aria-label={`${drawnWord} drawn`}
         >
-          <div />
+          <div style={{ width: `${drawnPercent}%` }} />
         </div>
 
         <div className="live-actions">

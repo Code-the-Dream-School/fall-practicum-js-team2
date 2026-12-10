@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { LatLng } from '../types/map'
-import { routeLengthKm } from '../utils/geoUtils'
+import { routeDrawnPercent, routeLengthKm } from '../utils/geoUtils'
 import { loadLiveSession, saveLiveSession } from '../utils/liveSession'
 import { formatKm } from '../utils/liveRoute'
 import { LiveChallenge } from './LiveChallenge'
@@ -128,6 +128,9 @@ describe('LiveChallenge', () => {
       '/challenges/42/activity',
     )
     expect(screen.getByText('planned lines 2')).toBeTruthy()
+    expect(screen.getByText('0%')).toBeTruthy()
+    expect(screen.getByText('heart drawn')).toBeTruthy()
+    expect(screen.getByRole('progressbar', { name: 'heart drawn' }).getAttribute('aria-valuenow')).toBe('0')
     expect(fetchLobby).not.toHaveBeenCalled()
   })
 
@@ -241,6 +244,7 @@ describe('LiveChallenge', () => {
         (_, node) => node?.tagName === 'STRONG' && node.textContent === `${firstWalk} / ${plannedLabel} km`,
       ),
     ).toBeTruthy()
+    expect(screen.getByText(`${routeDrawnPercent(nextWalk.first, strokes)}%`)).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
     expect(screen.getByRole('button', { name: 'Resume' })).toBeTruthy()
@@ -293,5 +297,23 @@ describe('LiveChallenge', () => {
     expect(screen.getByText('saved distance none')).toBeTruthy()
     expect(screen.getByText('saved points 0')).toBeTruthy()
     expect(loadLiveSession('42')).toBeNull()
+  })
+
+  it('fills the drawn percent as the recorded walk covers the planned route', () => {
+    const covered = routeDrawnPercent(strokes[0], [strokes[0]])
+    saveLiveSession('42', {
+      recordedPath: strokes[0],
+      elapsedMs: 0,
+      paused: false,
+      plannedStrokes: [strokes[0]],
+      prompt: 'HEART',
+    })
+
+    renderLive({ pathname: '/challenges/42/in-game' })
+
+    expect(screen.getByText(`${covered}%`)).toBeTruthy()
+    expect(screen.getByRole('progressbar', { name: 'heart drawn' }).getAttribute('aria-valuenow')).toBe(
+      String(covered),
+    )
   })
 })

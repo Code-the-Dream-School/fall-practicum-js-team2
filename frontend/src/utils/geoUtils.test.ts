@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LatLng, Street } from '../types/map'
-import { distanceMeters, routeLengthKm, segmentStaysOnStreets } from './geoUtils'
+import { distanceMeters, routeDrawnPercent, routeLengthKm, segmentStaysOnStreets } from './geoUtils'
 
 function street(line: LatLng[]): Street {
   const latitudes = line.map((point) => point[0])
@@ -50,6 +50,50 @@ describe('routeLengthKm', () => {
 
   it('ignores a stroke that is only a point', () => {
     expect(routeLengthKm([[[47.6, -122.33]]])).toBe(0)
+  })
+})
+
+describe('routeDrawnPercent', () => {
+  const planned: LatLng[][] = [
+    [
+      [47.6, -122.33],
+      [47.609, -122.33],
+    ],
+  ]
+
+  it('is zero with no recorded walk or no planned route', () => {
+    expect(routeDrawnPercent([], planned)).toBe(0)
+    expect(routeDrawnPercent(planned[0], [])).toBe(0)
+  })
+
+  it('is 100 when the walk follows the planned line', () => {
+    expect(routeDrawnPercent(planned[0], planned)).toBe(100)
+  })
+
+  it('stays near zero when the walk is far from the planned line', () => {
+    const away: LatLng[] = [
+      [47.6, -122.34],
+      [47.609, -122.34],
+    ]
+    expect(routeDrawnPercent(away, planned)).toBe(0)
+  })
+
+  it('increases as more of the planned line is covered', () => {
+    const start: LatLng[] = [
+      [47.6, -122.33],
+      [47.601, -122.33],
+    ]
+    const farther: LatLng[] = [
+      [47.6, -122.33],
+      [47.605, -122.33],
+    ]
+
+    const early = routeDrawnPercent(start, planned)
+    const later = routeDrawnPercent(farther, planned)
+
+    expect(early).toBeGreaterThan(0)
+    expect(early).toBeLessThan(later)
+    expect(later).toBeLessThan(100)
   })
 })
 
