@@ -252,7 +252,7 @@ GET    /api/users/profile          Get user stats, route history, and earned awa
 
 ## 📌 Known Issues / Limitations
 
-- Currently, the app has no sign-out feature in the UI. 
+-  
 
 
 ## 🛣 Future Improvements
