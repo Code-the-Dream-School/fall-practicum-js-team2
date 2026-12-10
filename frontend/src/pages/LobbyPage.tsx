@@ -475,7 +475,18 @@ export function LobbyPage() {
         ) : (
           <>
             <p className="lobby-host-note">You're the host</p>
-            {lobby.startedAt ? null : (
+            {lobby.startedAt ? (
+              <Button
+                variant="primary"
+                onClick={() =>
+                  navigate(`/challenges/${id}/plan-route`, {
+                    state: { prompt: lobby.prompt },
+                  })
+                }
+              >
+                Continue challenge
+              </Button>
+            ) : (
               <>
                 <Button variant="primary" onClick={handleStart}>
                   Start challenge
