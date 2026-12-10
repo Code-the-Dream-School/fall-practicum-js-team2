@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { EyeIcon, EyeSlashIcon } from "@phosphor-icons/react";
+import { useGoogleLogin } from "@react-oauth/google";
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 const TOKEN_KEY = "vango_token";
@@ -52,8 +53,37 @@ export function RegisterPage() {
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [formError, setFormError] = useState("");
-  const [googleNotice, setGoogleNotice] = useState(false);
+  
   const [submitting, setSubmitting] = useState(false);
+
+  const handleGoogleSignup = useGoogleLogin({
+    flow: "auth-code",
+    onSuccess: async ({ code }) => {
+      setFormError("");
+      setSubmitting(true);
+      try {
+        const res = await fetch(`${API_BASE}/api/auth/googleLogin`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json"},
+          body: JSON.stringify({ code }),
+        });
+        const data = (await res.json().catch(() => ({}))) as RegisterResponse;
+        if (!res.ok || !data.token) {
+          setFormError(data.error ?? "Google sign-up failed. Please try again.");
+          return;
+        }
+        localStorage.setItem(TOKEN_KEY, data.token);
+        navigate("/home", { replace: true });
+      } catch {
+        setFormError("Can't reach the server, Check your connection and try again.");
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    onError: () => {
+      setFormError("Google sign-up popup closed or failed. Please try again.");
+    },
+  });
 
   function validate(): boolean {
     let valid = true;
@@ -195,16 +225,13 @@ export function RegisterPage() {
         <button
           className="register-google"
           type="button"
-          onClick={() => setGoogleNotice(true)}
+          disabled={submitting}
+          onClick={() => handleGoogleSignup()}
         >
           <GoogleIcon />
           Sign up with Google
         </button>
-        {googleNotice && (
-          <p className="register-note">
-            Google sign-in is coming soon - please use your email for now.
-          </p>
-        )}
+        
 
         <div className="register-login-footer">
           <p className="register-login-question">Already have an account?</p>
