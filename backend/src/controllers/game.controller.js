@@ -103,6 +103,17 @@ async function join(req, res, next) {
             return res.status(400).json({ message: "This game has already finished "})
         }
 
+        const participantCheck = await prisma.participant.findFirst({
+            where: {
+                gameId: game.id,
+                userId: Number(userId)
+            }
+        });
+
+        if (participantCheck) {
+            return res.status(400).json({ message: "You are already in this game lobby" })
+        }
+
         if (game.privacy === "PRIVATE" && game.joinCode !== joinCode) {
             return res.status(403).json({ 
                 message: "Invalid or missing join code for this private game" 
@@ -117,17 +128,6 @@ async function join(req, res, next) {
 
         if (game._count.participants >= game.maxParticipants) {
             return res.status(400).json({ message: "This game lobby is already full" });
-        }
-
-        const participantCheck = await prisma.participant.findFirst({
-            where: {
-                gameId: game.id,
-                userId: Number(userId)
-            }
-        });
-
-        if (participantCheck) {
-            return res.status(400).json({ message: "You are already in this game lobby" })
         }
 
         const newParticipant = await prisma.participant.create({
