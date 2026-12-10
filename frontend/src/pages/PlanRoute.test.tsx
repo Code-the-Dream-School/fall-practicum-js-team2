@@ -53,7 +53,7 @@ function renderPlanRoute(path = '/challenges/42/plan-route') {
       <Routes>
         <Route path="/challenges/:id/plan-route" element={<PlanRoute />} />
         <Route path="/plan-route" element={<PlanRoute />} />
-        <Route path="/challenges/:id/lobby" element={<h1>Lobby</h1>} />
+        <Route path="/challenges/" element={<h1>Challenges</h1>} />
         <Route path="/challenges/:id/in-game" element={<InGameStub />} />
       </Routes>
     </MemoryRouter>,
@@ -74,12 +74,12 @@ describe('PlanRoute', () => {
     expect(screen.getByRole('button', { name: 'Reset' })).toHaveProperty('disabled', true)
   })
 
-  it('links back to the lobby for this challenge', () => {
+  it('links back to challenges', () => {
     renderPlanRoute()
 
-    fireEvent.click(screen.getByRole('link', { name: 'Lobby' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Challenges' }))
 
-    expect(screen.getByRole('heading', { name: 'Lobby' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Challenges' })).toBeTruthy()
   })
 
   it('starts the walk on the challenge map with the same game id', () => {

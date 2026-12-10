@@ -62,7 +62,7 @@ export function PlanRoute() {
     <div className="plan-stage">
       <section className="plan-phone" aria-label="Plan your route">
         <div className="plan-header">
-          <BackLink pathDestination={`/challenges/${gameId}/lobby`} pathName="Lobby" />
+          <BackLink pathDestination="/challenges" pathName="Challenges" />
           <PageHeader title={`Your word: ${prompt}`} subtitle="Sketch your route before you head out." />
         </div>
 
