@@ -11,6 +11,7 @@ const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/error-handler');
 
 const app = express();
+app.set('trust proxy', 1); //trust one proxy hop from render to report the real client IP
 
 // Security & best‑practice middleware
 app.use(helmet());
@@ -39,7 +40,7 @@ app.use(morgan('dev'));
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100
+  max: 1000
 });
 app.use(limiter);
 
