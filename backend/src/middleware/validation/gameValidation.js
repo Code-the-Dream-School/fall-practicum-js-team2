@@ -7,7 +7,7 @@ const createGameSchema = Joi.object({
   privacy: Joi.string().uppercase().valid("PUBLIC", "PRIVATE", "SOLO").required(),
   gameDuration: Joi.number().integer().valid(24,48,72).default(24),
   voteDuration: Joi.number().integer().valid(6,12,24).default(6),
-  playerLimit: Joi.number().integer().min(1).required()
+  playerLimit: Joi.number().integer().min(1).max(5).required()
 });
 
 const joinGameSchema = Joi.object({
@@ -37,7 +37,7 @@ const updateGameSchema = Joi.object({
   endDate: Joi.date().iso(),
   voteEndDate: Joi.date().iso(),
   pictionaryWord: Joi.string().min(1).max(100),
-  maxParticipants: Joi.number().integer().min(1),
+  maxParticipants: Joi.number().integer().min(1).max(5),
 }).min(1);
 
 const validateCreateGame = (req, res, next) => {

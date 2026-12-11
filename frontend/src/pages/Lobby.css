@@ -1,17 +1,29 @@
 .lobby-page {
+  --page-padding-x: var(--space-md);
+  --lobby-ready-green: #3cbe78;
+  --lobby-ready-border: #2f6b52;
+  --lobby-avatar-waiting: #5c6d80;
+  --lobby-backdrop: rgba(4, 10, 20, 0.72);
+
   display: flex;
   flex-direction: column;
   gap: 1.15rem;
   max-width: 40rem;
   min-height: 100dvh;
   margin-inline: auto;
-  padding: 1.25rem 1.1rem 1.25rem;
+  padding: var(--space-lg) var(--page-padding-x) 0;
 }
 
 .lobby-page .page-header-title {
   margin-bottom: 0.3rem;
   font-size: 1.85rem;
   letter-spacing: -0.02em;
+}
+
+.lobby-page button:focus-visible,
+.lobby-dialog button:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
 }
 
 .lobby-code,
@@ -30,9 +42,9 @@
   width: 100%;
   min-height: 3.05rem;
   padding: 0.55rem 1rem;
-  border: 1px solid #3a5874;
-  border-radius: 14px;
-  background: transparent;
+  border: none;
+  border-radius: var(--radius-button);
+  background: var(--color-surface);
   color: var(--color-text);
   font-weight: 700;
   text-align: left;
@@ -42,8 +54,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  color: #7dcea0;
-  font-size: 0.95rem;
+  color: var(--color-success);
+  font-size: var(--font-size-small);
   font-weight: 600;
 }
 
@@ -52,10 +64,24 @@
   color: var(--color-text-muted);
 }
 
+.lobby-share {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
+  min-height: 3.15rem;
+  border: none;
+  border-radius: var(--radius-button);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: var(--font-weight);
+}
+
 .lobby-section-label {
   margin: 0 0 0.9rem;
-  color: #8ea3b8;
-  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -88,7 +114,7 @@
   top: -0.42rem;
   left: 50%;
   z-index: 1;
-  color: #e2b340;
+  color: var(--color-accent);
   transform: translateX(-50%);
 }
 
@@ -98,50 +124,50 @@
   height: 3rem;
   place-items: center;
   border-radius: 50%;
-  font-size: 1rem;
+  font-size: var(--font-size-body);
   font-weight: 700;
 }
 
 .lobby-avatar-ready {
-  background: #c4922a;
-  color: #1c1406;
+  background: var(--color-card-border-primary);
+  color: var(--color-on-accent);
 }
 
 .lobby-avatar-waiting {
-  background: #5c6d80;
-  color: #eef3f8;
+  background: var(--lobby-avatar-waiting);
+  color: var(--color-text);
 }
 
 .lobby-avatar-you {
   box-shadow:
     0 0 0 2px var(--color-background),
-    0 0 0 4px #e2b340;
+    0 0 0 4px var(--color-accent);
 }
 
 .lobby-avatar-open {
-  border: 1.5px dashed #7f93a6;
+  border: 1.5px dashed var(--color-text-muted);
   background: transparent;
-  color: #d5e0ea;
+  color: var(--color-text);
 }
 
 .lobby-player-name {
   max-width: 100%;
   overflow: hidden;
-  font-size: 0.8rem;
-  font-weight: 650;
+  font-size: var(--font-size-caption);
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .lobby-player-status {
   min-height: 0.95rem;
-  color: #9aabbb;
-  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
   font-weight: 600;
 }
 
 .lobby-player-status.is-ready {
-  color: #73d6a1;
+  color: var(--color-success);
 }
 
 .lobby-ready {
@@ -150,14 +176,13 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 0.9rem 1rem;
-  border: 1px solid #2f6b52;
-  border-radius: 16px;
-  background: #10283f;
+  border: 1px solid var(--lobby-ready-border);
+  border-radius: var(--radius-button);
+  background: var(--color-surface);
 }
 
 .lobby-ready h2,
-.lobby-ready p,
-.lobby-waiting {
+.lobby-ready p {
   margin: 0;
 }
 
@@ -168,7 +193,7 @@
 .lobby-ready p {
   margin-top: 0.15rem;
   color: var(--color-text-muted);
-  font-size: 0.9rem;
+  font-size: var(--font-size-small);
 }
 
 .ready-switch {
@@ -179,11 +204,11 @@
   padding: 0;
   border: none;
   border-radius: 999px;
-  background: #314b66;
+  background: var(--color-border);
 }
 
 .ready-switch[aria-checked="true"] {
-  background: #3cbe78;
+  background: var(--lobby-ready-green);
 }
 
 .ready-switch span {
@@ -193,7 +218,7 @@
   width: 1.48rem;
   height: 1.48rem;
   border-radius: 50%;
-  background: #fff;
+  background: var(--color-text);
   transition: transform 160ms ease;
 }
 
@@ -201,60 +226,23 @@
   transform: translateX(1.28rem);
 }
 
-.lobby-waiting {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  color: #c4b48a;
-  font-size: 0.95rem;
-  font-weight: 650;
-}
-
-.lobby-waiting-dots {
-  display: flex;
-  gap: 0.22rem;
-}
-
-.lobby-waiting-dots span {
-  width: 0.38rem;
-  height: 0.38rem;
-  border-radius: 50%;
-  background: #e2b340;
-}
-
-.lobby-share {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  width: 100%;
-  min-height: 3.15rem;
-  border: none;
-  border-radius: 14px;
-  background: #1a3d60;
-  color: var(--color-text);
-  font-weight: 650;
-}
-
 .lobby-details {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
   padding: 1.15rem 1.2rem 1.25rem;
-  border-radius: 18px;
-  background: #123352;
+  border-radius: var(--radius-card);
+  background: var(--color-card-background-secondary);
 }
 
 .lobby-details-label,
 .lobby-details h2,
-.lobby-details p,
-.lobby-host-note {
+.lobby-details p {
   margin: 0;
 }
 
-.lobby-details-label,
-.lobby-details-strong {
+.lobby-details .lobby-details-label,
+.lobby-details .lobby-details-strong {
   color: var(--color-text);
   font-size: 1.05rem;
   font-weight: 700;
@@ -267,13 +255,8 @@
 
 .lobby-details p {
   color: var(--color-text-muted);
-  font-size: 1rem;
+  font-size: var(--font-size-body);
   line-height: 1.35;
-}
-
-.lobby-details .lobby-details-label,
-.lobby-details .lobby-details-strong {
-  color: var(--color-text);
 }
 
 .lobby-actions {
@@ -282,34 +265,54 @@
   align-items: center;
   gap: 0.85rem;
   margin-top: auto;
-  padding-bottom: 2.25rem;
+  padding-bottom: var(--space-sm);
 }
 
 .lobby-host-note {
-  color: #9aabbb;
-  font-size: 0.92rem;
+  margin: 0 0 var(--space-xl);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
   text-align: center;
 }
 
 .lobby-actions .button {
   width: 100%;
   min-height: 3.4rem;
-  border-radius: 14px;
+  border-radius: var(--radius-button);
   font-size: 1.05rem;
-  font-weight: 700;
+  font-weight: var(--font-weight);
+}
+
+.lobby-waiting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: 600;
+}
+
+.lobby-waiting-dots {
+  display: flex;
+  gap: 0.22rem;
+}
+
+.lobby-waiting-dots span {
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 50%;
+  background: var(--color-accent);
 }
 
 .lobby-cancel {
   border: none;
   background: none;
-  color: #e98980;
-  font-weight: 650;
+  color: var(--color-urgent-text);
+  font-weight: 600;
 }
 
-.lobby-page button:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}
 
 .lobby-toast {
   position: fixed;
@@ -322,15 +325,15 @@
   margin: 0;
   padding: 0.55rem 0.95rem;
   border-radius: 999px;
-  background: #f6f7f4;
-  color: #142033;
+  background: var(--color-text);
+  color: var(--color-background);
   font-weight: 700;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
   transform: translateX(-50%);
 }
 
 .lobby-toast svg {
-  color: #3cbe78;
+  color: var(--lobby-ready-green);
 }
 
 .lobby-skeleton {
@@ -343,7 +346,7 @@
 .lobby-skeleton i {
   display: block;
   border-radius: 12px;
-  background: #16365a;
+  background: var(--color-surface);
 }
 
 .lobby-skeleton .sk-title {
@@ -365,7 +368,7 @@
   width: 100%;
   height: 3.1rem;
   margin-top: 0.35rem;
-  border-radius: 14px;
+  border-radius: var(--radius-button);
 }
 
 .sk-players {
@@ -399,7 +402,7 @@
   width: 100%;
   height: 4.6rem;
   margin-top: 0.35rem;
-  border-radius: 16px;
+  border-radius: var(--radius-button);
 }
 
 .lobby-skeleton .sk-card-short {
@@ -417,7 +420,7 @@
   gap: 0.45rem;
   margin: auto 0 0.5rem;
   color: var(--color-text-muted);
-  font-size: 0.95rem;
+  font-size: var(--font-size-small);
 }
 
 .lobby-loading-label svg {
@@ -455,8 +458,8 @@
   margin-bottom: 0.65rem;
   place-items: center;
   border-radius: 50%;
-  background: #1a3d66;
-  color: #e98980;
+  background: var(--color-surface);
+  color: var(--color-urgent-text);
 }
 
 .lobby-error h2,
@@ -465,14 +468,14 @@
 }
 
 .lobby-error h2 {
-  font-size: 1.45rem;
+  font-size: var(--font-size-heading);
   line-height: 1.25;
 }
 
 .lobby-error p {
   max-width: 18rem;
   color: var(--color-text-muted);
-  font-size: 0.98rem;
+  font-size: var(--font-size-body);
 }
 
 .lobby-error .button {
@@ -503,15 +506,15 @@
   display: grid;
   padding: 1.25rem;
   place-items: center;
-  background: rgba(4, 10, 20, 0.72);
+  background: var(--lobby-backdrop);
 }
 
 .lobby-dialog {
   width: min(100%, 22.5rem);
   padding: 1rem 1.1rem 1.15rem;
-  border: 1px solid #2a4664;
+  border: 1px solid var(--color-border);
   border-radius: 22px;
-  background: #16324f;
+  background: var(--color-surface);
   box-shadow: 0 24px 50px rgba(0, 0, 0, 0.4);
 }
 
@@ -528,8 +531,8 @@
   height: 2.4rem;
   place-items: center;
   border-radius: 50%;
-  background: #4a2430;
-  color: #f0a097;
+  background: var(--color-error-background);
+  color: var(--color-error-text);
 }
 
 .lobby-host-badge {
@@ -544,14 +547,14 @@
 
 .lobby-dialog h2 {
   margin: 0 0 0.55rem;
-  font-size: 1.45rem;
+  font-size: var(--font-size-heading);
   line-height: 1.2;
 }
 
 .lobby-dialog p {
   margin: 0 0 1.15rem;
   color: var(--color-text-muted);
-  font-size: 0.98rem;
+  font-size: var(--font-size-body);
   line-height: 1.45;
 }
 
@@ -559,7 +562,7 @@
 .lobby-keep-button {
   width: 100%;
   min-height: 3.15rem;
-  border-radius: 14px;
+  border-radius: var(--radius-button);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -567,18 +570,13 @@
 
 .lobby-danger-button {
   border: none;
-  background: #ff7d74;
-  color: #3b1518;
+  background: var(--color-urgent-text);
+  color: var(--color-background);
 }
 
 .lobby-keep-button {
   margin-top: 0.65rem;
-  border: 1px solid #3d5874;
-  background: #1a3a58;
+  border: 1px solid var(--color-border);
+  background: var(--color-secondary-active);
   color: var(--color-text);
-}
-
-.lobby-dialog button:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
 }
