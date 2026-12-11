@@ -142,6 +142,29 @@ npm run dev
 npm start
 ```
 
+### Database seed (demo / dev data)
+
+From the `backend` folder, with migrations applied and `DATABASE_URL` set in `.env`:
+
+```bash
+ALLOW_SEED=true npx prisma db seed
+```
+
+This upserts demo users and challenges only (`@vango.demo` emails, `[Demo]` lobby names). Safe to run repeatedly; game end dates refresh relative to the current time. Re-run before a demo so public challenges stay open on `/challenges`.
+
+**Demo logins** (dev only):
+
+| Email | Password |
+|-------|----------|
+| `alex@vango.demo` | `VangoDemo1!` |
+| `sam@vango.demo` | `VangoDemo1!` |
+| `jordan@vango.demo` | `VangoDemo1!` |
+| `riley@vango.demo` | `VangoDemo1!` |
+
+Private demo lobby join code: **`DEMO01`** (`GET /api/games/code/DEMO01` when authenticated).
+
+Requires `ALLOW_SEED=true` or the script exits without writing.
+
 ## 🔐 API Overview
 
 ### Example Endpoints
